@@ -466,20 +466,27 @@
      The margin only applies from `lg` up. Below that the sidebar is an
      overlay that slides in over the content, so the content must not be
      pushed at all. */
-  /* Collapse handle. It is a SIBLING of the sidebar, not a child: the aside
-     is `overflow-hidden`, so a button straddling its right edge would be
-     clipped in half. Being fixed and positioned off the same --sidebar-w
-     variable, it tracks the rail's width with the same 300ms easing, and
-     `translateX(-50%)` makes it sit centred on the border line. */
-  .sidebar-toggle-anchor {
-    position: fixed;
-    left: var(--sidebar-w, 16rem);
-    transform: translateX(-50%);
+  /* The header starts where the sidebar ends.
+
+     Until now it spanned the full width at z-40 while the sidebar sat at
+     lg:z-30, so the rail's own top ~64px — its logo, its name, any control
+     placed there — was painted over and unreachable on desktop. Offsetting
+     the header removes the overlap instead of fighting it with z-index, and
+     it tracks the same --sidebar-w the page margin uses, so it slides with
+     the rail when it collapses. */
+  .app-header {
+    left: 0;
     transition: left 300ms ease-out;
   }
 
+  @media (min-width: 1024px) {
+    .app-header {
+      left: var(--sidebar-w, 16rem);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .sidebar-toggle-anchor {
+    .app-header {
       transition: none;
     }
   }

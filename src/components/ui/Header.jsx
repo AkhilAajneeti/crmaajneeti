@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
@@ -12,7 +13,39 @@ import { Link } from "react-router-dom";
 import { clearLeadsCache } from "services/leads.service";
 import { applyTheme } from "utils/theme";
 import ThemeToggle from "./ThemeToggle";
+import {
+  readCollapsed,
+  subscribeCollapsed,
+  toggleCollapsed,
+} from "utils/sidebarCollapse";
 const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
+  // One button, two jobs. Below `lg` the sidebar is an overlay, so it opens
+  // and closes the drawer; from `lg` up it collapses the rail. On desktop it
+  // sits just past the rail's right edge, because this bar starts where the
+  // sidebar ends.
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches,
+  );
+  const [isRailCollapsed, setIsRailCollapsed] = useState(readCollapsed);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e) => setIsDesktop(e.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => subscribeCollapsed(setIsRailCollapsed), []);
+
+  const reduceMotion = useReducedMotion();
+
+  const handleMenuClick = () => {
+    if (isDesktop) toggleCollapsed();
+    else onMenuToggle?.();
+  };
+
   const LogInuserstr = localStorage.getItem("login_object");
   const LogInuser = LogInuserstr ? JSON.parse(LogInuserstr) : null;
 
@@ -88,44 +121,19 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
   const count = data || 0;
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 h-16 bg-background border-b border-border z-40">
-        <div className="relative flex items-center justify-between h-full px-4 lg:px-6">
+      {/* No `left-0` here on purpose. `.app-header` lives in @layer components
+          and Tailwind utilities come after it in the cascade, so `left-0` won
+          and the bar stayed full width — which put its left end underneath the
+          z-50 sidebar, hiding the hamburger. `left` is set by the class alone:
+          0 by default, the rail's width from `lg` up. */}
+      <header className="app-header fixed top-0 right-0 h-16 bg-background border-b border-border z-40">
+        <div className="relative flex items-center justify-between h-full pl-1 pr-4 lg:pl-1.5 lg:pr-6">
           {/* Left Section - Mobile Menu & Logo */}
           <div className="flex items-center space-x-4">
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onMenuToggle}
-              className="lg:hidden"
-              aria-label="Toggle navigation menu"
-            >
-              <Icon name={isSidebarOpen ? "X" : "Menu"} size={20} />
-            </Button>
-
-            {/* Desktop Logo - Always visible on desktop */}
-            <Link to='/dashboard'>
-              <div className="hidden lg:flex items-center space-x-3">
-
-                <div className="w-8 h-8 bg-mahroon-200 rounded-lg flex items-center justify-center">
-                  {/* <Icon name="Zap" size={20} color="white" /> */}
-                  <img src="/assets/images/aajneeti-favicon.png" alt="" />
-                </div>
-                <div className="flex items-center space-x-2">
-                  <span className="text-lg font-semibold text-foreground">
-                    CRM
-                  </span>
-                  {/* Was white 12px on the brand red, which measured 4.48:1
-                      — just under the 4.5:1 minimum. Plain muted text drops
-                      one accent colour from the header as well. */}
-                  <span className="text-xs font-medium text-muted-foreground">
-                    by AAJneeti Connect Ltd.
-                  </span>
-                </div>
-
-              </div>
-            </Link>
-
+            {/* The desktop logo lived here. It now sits in the sidebar's
+                own header row, which is visible for the first time — this bar
+                starts where the rail ends, so showing the brand twice side by
+                side would be the only result of keeping it. */}
             {/* Mobile Logo - Only visible on mobile */}
             <div className="flex items-center space-x-3 lg:hidden">
               <div className="flex items-center space-x-2">
@@ -137,6 +145,43 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
                 </span>
               </div>
             </div>
+
+            {/* One menu button for both behaviours. Below `lg` the sidebar
+                is an overlay, so this opens and closes the drawer; from `lg`
+                up it collapses and expands the rail. Same control, same
+                place, whichever the viewport is. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleMenuClick}
+              aria-label={
+                isDesktop
+                  ? isRailCollapsed
+                    ? "Expand navigation menu"
+                    : "Collapse navigation menu"
+                  : "Toggle navigation menu"
+              }
+              aria-expanded={isDesktop ? !isRailCollapsed : isSidebarOpen}
+            >
+              {/* The icon turns rather than cutting between states, so the
+                  button reads as one control changing rather than two icons
+                  swapping. Mobile keeps the X, which is a different meaning
+                  (close) and should not be dressed up as the same thing. */}
+              <motion.span
+                className="flex items-center justify-center"
+                animate={{
+                  rotate: reduceMotion ? 0 : isDesktop && isRailCollapsed ? 90 : 0,
+                }}
+                whileTap={reduceMotion ? undefined : { scale: 0.88 }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
+              >
+                <Icon
+                  name={!isDesktop && isSidebarOpen ? "X" : "Menu"}
+                  size={20}
+                />
+              </motion.span>
+            </Button>
+
           </div>
 
           {/* Right Section - Actions & User */}

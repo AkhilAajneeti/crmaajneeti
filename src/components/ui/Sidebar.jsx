@@ -1,8 +1,9 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
 import { canGlobal, canRead, hasAcl } from "utils/permissions";
+import { readCollapsed, subscribeCollapsed } from "utils/sidebarCollapse";
 
 // Per-item icon tint keyed by route. Full literal class strings so Tailwind's
 // JIT keeps them (a dynamic `border-${x}-200` would get purged).
@@ -36,18 +37,6 @@ const DEFAULT_ICON_TONE = {
 const COLLAPSED_W = "5rem"; // lg:w-20
 const EXPANDED_W = "16rem"; // lg:w-64
 
-const COLLAPSE_KEY = "sidebar_collapsed";
-
-/** Read the saved preference, tolerating storage being unavailable. */
-const readCollapsed = () => {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === "true";
-  } catch {
-    // Private windows and blocked site data throw on access rather than
-    // returning null, so the default has to survive an exception.
-    return false;
-  }
-};
 const Sidebar = ({ isOpen = false, onClose }) => {
   const user = JSON.parse(localStorage.getItem("login_object") || "{}");
   const isAdmin = String(user?.type).toLowerCase() === "admin";
@@ -61,7 +50,11 @@ const Sidebar = ({ isOpen = false, onClose }) => {
   // and out, so a narrow icon rail there would be a second, conflicting idea
   // of "closed" — every collapsed style below is therefore `lg:` prefixed and
   // the drawer keeps its full labels.
+  // The toggle itself now lives in the Header, so the state lives in a shared
+  // store both can reach rather than in this component.
   const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
+
+  useEffect(() => subscribeCollapsed(setIsCollapsed), []);
 
   // Publish the width so `.app-main` can offset the page. Set on the root
   // element rather than passed through props, which keeps all 18 pages free
@@ -74,18 +67,6 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       isCollapsed ? COLLAPSED_W : EXPANDED_W,
     );
   }, [isCollapsed]);
-
-  const toggleCollapsed = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(COLLAPSE_KEY, String(next));
-      } catch {
-        // A blocked store only costs the preference, never the toggle.
-      }
-      return next;
-    });
-  };
 
   // Applied to anything that only makes sense beside an icon: labels, section
   // headings, the footer credit. Hidden from `lg` up while collapsed, still
@@ -179,7 +160,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       {/* Sidebar */}
       <aside
         className={`
-          fixed top-0 left-0 h-full w-64 overflow-hidden bg-gradient-to-b from-[color:var(--sidebar-from)] to-[color:var(--sidebar-to)] border-r border-border shadow-sm z-50 lg:z-30
+          fixed top-0 left-0 h-full w-64 overflow-hidden bg-gradient-to-b from-[color:var(--sidebar-from)] to-[color:var(--sidebar-to)] border-r border-border shadow-sm z-50
           transform transition-all duration-300 ease-out
           ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
           ${isCollapsed ? "lg:w-20" : "lg:w-64"}
@@ -200,8 +181,14 @@ const Sidebar = ({ isOpen = false, onClose }) => {
                 the row wider: a flex child defaults to min-width:auto and
                 refuses to shrink below its content. */}
             <div className="flex min-w-0 items-center space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shrink-0">
-                <Icon name="Zap" size={20} color="white" />
+              {/* The real mark, not the generic Zap glyph — the same asset
+                  the top bar uses, so the two read as one brand. */}
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-mahroon-200">
+                <img
+                  src="/assets/images/aajneeti-favicon.png"
+                  alt="Aajneeti Connect"
+                  className="h-6 w-6 object-contain"
+                />
               </div>
               {/* Stacked, not side by side. As an inline pill next to "CRM"
                   the attribution had roughly 90px to work with on a phone and
@@ -216,7 +203,11 @@ const Sidebar = ({ isOpen = false, onClose }) => {
               </div>
             </div>
 
-            {/* Close button for mobile */}
+            {/* The collapse hamburger sits OUTSIDE the rail, in the header
+                just past its right edge — a control that hides the sidebar
+                should not disappear with it. */}
+
+            {/* Mobile: closes the overlay drawer. */}
             <Button
               variant="ghost"
               size="icon"
@@ -353,25 +344,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
         </div>
       </aside>
 
-      {/* Collapse handle, desktop only. It sits OUTSIDE the <aside> on
-          purpose, for two reasons: the aside is `overflow-hidden`, which would
-          clip a button straddling its right edge, and the app Header is
-          `fixed ... z-40` while the sidebar is `lg:z-30`, so anything inside
-          the rail's top region is painted over. As a fixed sibling at z-50 it
-          is visible and clickable, and `.sidebar-toggle-anchor` keeps it glued
-          to the rail's edge as the width animates. */}
-      <button
-        type="button"
-        onClick={toggleCollapsed}
-        aria-expanded={!isCollapsed}
-        aria-label={
-          isCollapsed ? "Expand navigation menu" : "Collapse navigation menu"
-        }
-        title={isCollapsed ? "Expand menu" : "Collapse menu"}
-        className="sidebar-toggle-anchor top-[104px] z-50 hidden h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-md transition-colors hover:bg-muted hover:text-foreground lg:flex"
-      >
-        <Icon name={isCollapsed ? "ChevronRight" : "ChevronLeft"} size={16} />
-      </button>
+      {/* The floating collapse chevron used to sit here, pinned over the
+          rail's right edge at z-50. It painted on top of every drawer and
+          modal — visible in the middle of the Add Account panel — because a
+          fixed element at that z-index outranks them. The control is now the
+          hamburger in the Header, which is already above the page and below
+          the drawers. */}
     </>
   );
 };
