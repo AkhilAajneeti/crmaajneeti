@@ -255,7 +255,7 @@ const Profile = () => {
         <div className="p-4 lg:p-8">
 
           {/* Page Header — gradient card with decorative blobs */}
-          <div className="mb-6 relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-5 lg:p-7 shadow-sm">
+          <div className="mb-6 relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-4 sm:p-5 lg:p-7 shadow-sm">
             {/* Decorative blurred orbs (purely visual) */}
             <div
               aria-hidden
@@ -266,21 +266,26 @@ const Profile = () => {
               className="absolute -bottom-20 left-1/3 w-48 h-48 rounded-full bg-red-500/25 blur-3xl pointer-events-none"
             />
 
-            <div className="relative flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-red-300 flex items-center justify-center shadow-lg shadow-primary/20">
-                <Icon name="UsersRound" size={26} className="text-white" />
+            <div className="relative flex flex-wrap items-center gap-3 sm:gap-4">
+              {/* `shrink-0` is the fix for the stretched pill: without it a
+                  flex item gives up width before its text siblings do, so the
+                  square tile was squeezed horizontally while keeping its
+                  height. Smaller on a phone, where 56px crowded the title. */}
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-red-300 shadow-lg shadow-primary/20 sm:h-14 sm:w-14">
+                <Icon name="UsersRound" size={22} className="text-white sm:hidden" />
+                <Icon name="UsersRound" size={26} className="hidden text-white sm:block" />
               </div>
-              <div className="min-w-0">
-                <h1 className="flex items-center gap-3 text-2xl lg:text-3xl font-bold text-foreground tracking-tight">
+              <div className="min-w-0 flex-1">
+                <h1 className="flex items-center gap-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl lg:text-3xl">
                   Profile &amp; Details
                   <FestiveRule />
                 </h1>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground sm:text-sm">
                   Manage your team's profile data, departments, and contact info.
                 </p>
               </div>
-              <div className="ml-auto flex items-center gap-3">
-                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/20 bg-white/60 backdrop-blur-sm text-xs font-medium text-primary">
+              <div className="flex items-center gap-3 sm:ml-auto">
+                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/20 bg-white/60 dark:bg-white/10 backdrop-blur-sm text-xs font-medium text-primary">
                   <Icon name="Users" size={14} />
                   {allProfiles.length} member
                   {allProfiles.length === 1 ? "" : "s"}
