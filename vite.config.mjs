@@ -47,20 +47,19 @@ export default defineConfig({
   build: {
     outDir: "build",
     chunkSizeWarningLimit: 2000,
-    rollupOptions: {
-      output: {
-        // One 5.8 MB file meant every deploy invalidated the whole download,
-        // even though the libraries inside it change a few times a year.
-        // Splitting them out lets the browser keep them cached across
-        // releases; only the app chunk is re-fetched.
-        manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
-          charts: ["recharts"],
-          motion: ["framer-motion"],
-          editor: ["react-quill"],
-        },
-      },
-    },
+    // NO manualChunks here.
+    //
+    // Splitting react/react-dom into their own chunk broke the app with
+    //   Cannot read properties of undefined
+    //   (reading '__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED')
+    //
+    // react-dom reads that property off React while its module body runs. A
+    // manual split changed the chunk execution order so react-dom ran first,
+    // with React still undefined — a white screen on every page.
+    //
+    // Code-splitting here needs route-level dynamic import(), which lets
+    // Rollup work out the dependency order itself, rather than a hand-written
+    // vendor map. Until that exists, one chunk is the correct trade.
   },
   plugins: [tsconfigPaths(), react(), tagger()],
   server: {
