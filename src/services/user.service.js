@@ -1,6 +1,8 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchUser = async () => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/User", {
+  const res = await fetch(`${API_BASE_URL}/User`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -8,17 +10,14 @@ export const fetchUser = async () => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's");
   }
   return await res.json();
 }
 export const fetchUserById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/User/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/User/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -26,10 +25,7 @@ export const fetchUserById = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's by id");
   }
   return await res.json();
@@ -39,7 +35,7 @@ export const fetchUserById = async (id) => {
 export const updateUser = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/User/${id}`,
+    `${API_BASE_URL}/User/${id}`,
     {
       method: "PUT",
       headers: {
@@ -63,7 +59,7 @@ export const updateUser = async (id, payload) => {
 export const deleteUser = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/User/${id}`,
+    `${API_BASE_URL}/User/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -79,7 +75,7 @@ export const deleteUser = async (id) => {
 export const attachment = async (payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/User/Attachment`,
+    `${API_BASE_URL}/User/Attachment`,
     {
       method: "POST",
       headers: {
@@ -110,7 +106,7 @@ export const attachment = async (payload) => {
 export const fetchProfiles = async (limit = 200) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/CProfileDetails?maxSize=${limit}&offset=0&orderBy=name&order=asc`,
+    `${API_BASE_URL}/CProfileDetails?maxSize=${limit}&offset=0&orderBy=name&order=asc`,
     {
     method: "GET",
     headers: {
@@ -119,10 +115,7 @@ export const fetchProfiles = async (limit = 200) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Profiles");
   }
   return await res.json();
@@ -130,7 +123,7 @@ export const fetchProfiles = async (limit = 200) => {
 
 export const fetchProfileDetail = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/CProfileDetails/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/CProfileDetails/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -138,10 +131,7 @@ export const fetchProfileDetail = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's by id");
   }
   return await res.json();
@@ -151,7 +141,7 @@ export const createProfile = async (payload) => {
   const token = localStorage.getItem("auth_token");
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/CProfileDetails`,
+    `${API_BASE_URL}/CProfileDetails`,
     {
       method: "POST",
       headers: {
@@ -177,7 +167,7 @@ export const updateprofile = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/CProfileDetails/${id}`,
+    `${API_BASE_URL}/CProfileDetails/${id}`,
     {
       method: "PUT",
       headers: {

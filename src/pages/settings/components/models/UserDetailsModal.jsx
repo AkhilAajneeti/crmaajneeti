@@ -73,7 +73,7 @@ const titleCase = (value) =>
 const Tile = ({ icon, label, value, mono }) => (
   <motion.div
     variants={rise}
-    className="flex items-start gap-3 rounded-2xl bg-white/75 px-3.5 py-3 ring-1 ring-[#C9A227]/20 shadow-[0_1px_2px_rgba(42,26,20,0.04)]"
+    className="flex items-start gap-3 rounded-2xl bg-white/75 dark:bg-white/[0.07] px-3.5 py-3 ring-1 ring-[#C9A227]/20 shadow-[0_1px_2px_rgba(42,26,20,0.04)]"
   >
     <span className="mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mahroon-400 text-mahroon">
       <Icon name={icon} size={15} />
@@ -202,7 +202,7 @@ const UserDetailsModal = ({ open = true, user, onClose, getStatusBadge }) => {
                 type="button"
                 onClick={() => onClose?.()}
                 aria-label="Close"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#6B5340] ring-1 ring-[#C9A227]/25 transition-colors hover:bg-white hover:text-foreground"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-card/85 text-[#6B5340] ring-1 ring-[#C9A227]/25 transition-colors hover:bg-white dark:bg-card hover:text-foreground"
               >
                 <Icon name="X" size={17} />
               </button>
@@ -212,7 +212,7 @@ const UserDetailsModal = ({ open = true, user, onClose, getStatusBadge }) => {
             <div className="relative flex flex-wrap items-center gap-4 px-5 pb-5 pt-5 sm:px-6">
               <motion.div
                 variants={pop}
-                className="rounded-full bg-white p-1 ring-1 ring-[#C9A227]/30 shadow-[0_12px_26px_-16px_rgba(42,26,20,0.55)]"
+                className="rounded-full bg-white dark:bg-card p-1 ring-1 ring-[#C9A227]/30 shadow-[0_12px_26px_-16px_rgba(42,26,20,0.55)]"
               >
                 <Avatar name={displayName} size="60" round />
               </motion.div>
@@ -264,7 +264,7 @@ const UserDetailsModal = ({ open = true, user, onClose, getStatusBadge }) => {
             </motion.div>
 
             {/* Footer */}
-            <div className="relative flex items-center justify-between gap-3 border-t border-[#C9A227]/25 bg-white/50 px-5 py-3 sm:px-6">
+            <div className="relative flex items-center justify-between gap-3 border-t border-[#C9A227]/25 bg-white/50 dark:bg-white/[0.04] px-5 py-3 sm:px-6">
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Icon name="Info" size={13} />
                 Read-only view

@@ -1,6 +1,8 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchCall = async () => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Call", {
+  const res = await fetch(`${API_BASE_URL}/Call`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -8,17 +10,14 @@ export const fetchCall = async () => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch call");
   }
   return await res.json();
 };
 export const fetchCallById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Call/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/Call/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -26,10 +25,7 @@ export const fetchCallById = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Call by id");
   }
   return await res.json();
@@ -37,7 +33,7 @@ export const fetchCallById = async (id) => {
 
 export const createCall = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Call", {
+  const res = await fetch(`${API_BASE_URL}/Call`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -55,7 +51,7 @@ export const createCall = async (payload) => {
 export const updateCall = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Call/${id}`,
+    `${API_BASE_URL}/Call/${id}`,
     {
       method: "PUT",
       headers: {
@@ -78,7 +74,7 @@ export const updateCall = async (id, payload) => {
 export const deleteCall = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Call/${id}`,
+    `${API_BASE_URL}/Call/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -98,7 +94,7 @@ export const bulkDeleteCall = async (ids = []) => {
 export const CallStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Call/${id}/stream`,
+    `${API_BASE_URL}/Call/${id}/stream`,
     {
       method: "GET",
       headers: {
@@ -110,10 +106,7 @@ export const CallStreamById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch call stream");
   }
   return await res.json();
@@ -123,7 +116,7 @@ export const CallStreamById = async (id) => {
 export const deleteActivity = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Note/${id}`,
+    `${API_BASE_URL}/Note/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -138,7 +131,7 @@ export const deleteActivity = async (id) => {
 //create strean
 export const createCallStream = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Note", {
+  const res = await fetch(`${API_BASE_URL}/Note`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -158,7 +151,7 @@ export const createCallStream = async (payload) => {
 export const leadActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Activities/Lead/${id}/activities`,
+    `${API_BASE_URL}/Activities/Lead/${id}/activities`,
     {
       method: "GET",
       headers: {
@@ -170,10 +163,7 @@ export const leadActivitesById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Call's Activties");
   }
   return await res.json();

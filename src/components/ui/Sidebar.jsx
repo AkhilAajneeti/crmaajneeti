@@ -157,10 +157,22 @@ const Sidebar = ({ isOpen = false, onClose }) => {
           onClick={onClose}
         />
       )}
-      {/* Sidebar */}
+      {/* Sidebar.
+
+          `z-50` on mobile, `lg:z-30` on desktop — deliberately different.
+
+          On mobile the rail is an overlay that must sit above the page and
+          above its own backdrop (z-40). On desktop it is part of the layout,
+          and every drawer and modal in the app uses z-40/z-50 — so a rail
+          pinned at z-50 stayed lit while the rest of the page dimmed behind
+          the drawer's backdrop.
+
+          z-30 was unusable before only because the fixed header overlapped
+          the rail's top. The header is offset now (`.app-header`), so there
+          is nothing left to out-rank. */}
       <aside
         className={`
-          fixed top-0 left-0 h-full w-64 overflow-hidden bg-gradient-to-b from-[color:var(--sidebar-from)] to-[color:var(--sidebar-to)] border-r border-border shadow-sm z-50
+          fixed top-0 left-0 h-full w-64 overflow-hidden bg-gradient-to-b from-[color:var(--sidebar-from)] to-[color:var(--sidebar-to)] border-r border-border shadow-sm z-50 lg:z-30
           transform transition-all duration-300 ease-out
           ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
           ${isCollapsed ? "lg:w-20" : "lg:w-64"}

@@ -1,7 +1,8 @@
+import { API_BASE_URL } from "utils/apiConfig";
 // Tunables for the sales-team board. Everything a manager might argue about
 // lives here rather than inside a component.
 
-export const API_BASE = "https://gateway.aajneetiadvertising.com";
+export const API_BASE = `${API_BASE_URL}`;
 
 // What counts as a win. Deliberately narrow: a status that only means "we
 // spoke" would make every rep look identical.

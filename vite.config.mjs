@@ -1,15 +1,66 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 import tagger from "@dhiwise/component-tagger";
 
 // https://vitejs.dev/config/
+const srcDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "src",
+);
+
 export default defineConfig({
+  // Bare specifiers like `utils/theme` and `NotificationContext` come from
+  // jsconfig's `baseUrl: "./src"`. `vite-tsconfig-paths` resolves those in
+  // dev, but it only maps `paths` entries — a bare baseUrl lookup never
+  // reaches Rollup, so `vite build` failed on the first such import in
+  // App.jsx while `npm start` worked fine.
+  //
+  // These aliases are explicit rather than a catch-all regex: a wildcard
+  // would also capture `react`, `clsx` and every other node_modules import.
+  // One entry per real folder in src, plus the two root modules.
+  resolve: {
+    alias: {
+      components: path.resolve(srcDir, "components"),
+      hooks: path.resolve(srcDir, "hooks"),
+      pages: path.resolve(srcDir, "pages"),
+      routes: path.resolve(srcDir, "routes"),
+      services: path.resolve(srcDir, "services"),
+      styles: path.resolve(srcDir, "styles"),
+      utils: path.resolve(srcDir, "utils"),
+      NotificationContext: path.resolve(srcDir, "NotificationContext.jsx"),
+    },
+  },
+  // `pure` lets esbuild drop these calls when it minifies, so the ~77
+  // console.log/debug statements — several of which print whole payloads of
+  // customer names, phones and emails — never reach a production console.
+  // console.error and console.warn are deliberately NOT listed: real failures
+  // should still be reportable from a user's browser.
+  esbuild: {
+    pure: ["console.log", "console.debug"],
+  },
+
   // This changes the out put dir from dist to build
   // comment this out if that isn't relevant for your project
   build: {
     outDir: "build",
     chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        // One 5.8 MB file meant every deploy invalidated the whole download,
+        // even though the libraries inside it change a few times a year.
+        // Splitting them out lets the browser keep them cached across
+        // releases; only the app chunk is re-fetched.
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          charts: ["recharts"],
+          motion: ["framer-motion"],
+          editor: ["react-quill"],
+        },
+      },
+    },
   },
   plugins: [tsconfigPaths(), react(), tagger()],
   server: {

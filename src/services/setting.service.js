@@ -1,6 +1,8 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchRoles=async()=>{
     const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/role", {
+  const res = await fetch(`${API_BASE_URL}/role`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -9,10 +11,7 @@ export const fetchRoles=async()=>{
   });
   
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Roles");
   }
   return await res.json();
@@ -20,7 +19,7 @@ export const fetchRoles=async()=>{
 
 export const createUser = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/User", {
+  const res = await fetch(`${API_BASE_URL}/User`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 

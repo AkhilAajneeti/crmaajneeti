@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "utils/apiConfig";
 /**
  * Two-factor login.
  *
@@ -20,7 +21,7 @@
  * serves with the same `token` header.
  */
 
-const BASE_URL = "https://gateway.aajneetiadvertising.com";
+const BASE_URL = `${API_BASE_URL}`;
 
 // The gateway answers errors as { error: "..." }, while the CRM behind it uses
 // { message: "..." }. Read both rather than showing "undefined" to the user.

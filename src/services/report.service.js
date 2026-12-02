@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "utils/apiConfig";
 // update for leads filter
 export const fetchreportLeads = async ({ limit, page, filters = {} }) => {
   const token = localStorage.getItem("auth_token");
@@ -141,7 +142,7 @@ export const fetchreportLeads = async ({ limit, page, filters = {} }) => {
     })
     .join("&");
 
-  const baseUrl = `https://gateway.aajneetiadvertising.com/Lead?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
+  const baseUrl = `${API_BASE_URL}/Lead?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
 
   const url = query ? `${baseUrl}&${query}` : baseUrl;
 

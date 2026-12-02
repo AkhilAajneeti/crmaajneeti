@@ -18,6 +18,7 @@ import {
   isUnworkableLeadStatus,
 } from "utils/leadStatus";
 
+import { handleAuthError } from "utils/authError";
 const PAGE = 200;
 
 // A guard, not a limit anyone should hit: 40 pages is 8,000 records. Beyond
@@ -83,11 +84,7 @@ const fetchAll = async (entity, { clauses = [], orderBy = "createdAt" }) => {
       headers: { "Content-Type": "application/json", token },
     });
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-      return out;
-    }
+    if (handleAuthError(res)) return out;
 
     if (!res.ok) {
       const detail = await res.text().catch(() => "");

@@ -1,10 +1,12 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 // The dropdown pages through the result client-side, so fetch a useful window
 // rather than a single page's worth — `maxSize=5` meant the Prev/Next controls
 // could never move off page 1.
 export const fetchNotifications = async (limit = 20) => {
   const token = localStorage.getItem("auth_token");
 
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Notification?maxSize=${limit}&offset=0&orderBy=number&order=desc`, {
+  const res = await fetch(`${API_BASE_URL}/Notification?maxSize=${limit}&offset=0&orderBy=number&order=desc`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -14,10 +16,7 @@ export const fetchNotifications = async (limit = 20) => {
 
   if (!res.ok) {
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
 
     throw new Error("Failed to fetch notifications ");
   }
@@ -31,7 +30,7 @@ export const fetchUnreadCount = async () => {
   const token = localStorage.getItem("auth_token");
 
   const res = await fetch(
-    "https://gateway.aajneetiadvertising.com/Notification/action/notReadCount",
+    `${API_BASE_URL}/Notification/action/notReadCount`,
     {
       method: "GET",
       headers: {

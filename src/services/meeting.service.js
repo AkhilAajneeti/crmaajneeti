@@ -1,6 +1,8 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchMeeting = async () => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Meeting", {
+  const res = await fetch(`${API_BASE_URL}/Meeting`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -8,10 +10,7 @@ export const fetchMeeting = async () => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch accounts");
   }
   return await res.json();
@@ -212,7 +211,7 @@ export const fetchAllMeeting = async ({ limit, page, filters }) => {
     .join("&");
 
 
-  const baseUrl = `https://gateway.aajneetiadvertising.com/Meeting?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
+  const baseUrl = `${API_BASE_URL}/Meeting?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
 
   const url = query ? `${baseUrl}&${query}` : baseUrl;
 
@@ -225,10 +224,7 @@ export const fetchAllMeeting = async ({ limit, page, filters }) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch accounts");
   }
 
@@ -237,7 +233,7 @@ export const fetchAllMeeting = async ({ limit, page, filters }) => {
 };
 export const fetchMeetingById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Meeting/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/Meeting/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -245,10 +241,7 @@ export const fetchMeetingById = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch meeting by id");
   }
   return await res.json();
@@ -256,7 +249,7 @@ export const fetchMeetingById = async (id) => {
 
 export const createMeeting = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Meeting", {
+  const res = await fetch(`${API_BASE_URL}/Meeting`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -274,7 +267,7 @@ export const createMeeting = async (payload) => {
 export const updateMeeting = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Meeting/${id}`,
+    `${API_BASE_URL}/Meeting/${id}`,
     {
       method: "PUT",
       headers: {
@@ -297,7 +290,7 @@ export const updateMeeting = async (id, payload) => {
 export const deleteMeeting = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Meeting/${id}`,
+    `${API_BASE_URL}/Meeting/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -317,7 +310,7 @@ export const bulkDeleteMeeting = async (ids = []) => {
 export const meetingStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Meeting/${id}/stream`,
+    `${API_BASE_URL}/Meeting/${id}/stream`,
     {
       method: "GET",
       headers: {
@@ -329,10 +322,7 @@ export const meetingStreamById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's stream");
   }
   return await res.json();
@@ -342,7 +332,7 @@ export const meetingStreamById = async (id) => {
 export const deleteActivity = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Note/${id}`,
+    `${API_BASE_URL}/Note/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -357,7 +347,7 @@ export const deleteActivity = async (id) => {
 //create strean
 export const createMeetingStream = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Note", {
+  const res = await fetch(`${API_BASE_URL}/Note`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -377,7 +367,7 @@ export const createMeetingStream = async (payload) => {
 export const leadActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Activities/Lead/${id}/activities`,
+    `${API_BASE_URL}/Activities/Lead/${id}/activities`,
     {
       method: "GET",
       headers: {
@@ -389,10 +379,7 @@ export const leadActivitesById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's Activties");
   }
   return await res.json();

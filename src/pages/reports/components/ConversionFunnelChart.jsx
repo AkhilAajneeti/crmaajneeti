@@ -169,7 +169,7 @@ export default function ConversionFunnelChart({ filters = {} }) {
   });
 
   return (
-    <div className="bg-white rounded-3xl shadow-lg p-8 max-w-6xl mx-auto">
+    <div className="bg-card rounded-3xl shadow-lg p-8 max-w-6xl mx-auto">
       {/* Header Section */}
       <div className="flex items-start justify-between mb-6">
         <div>

@@ -1,6 +1,8 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchContacts = async () => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Contact", {
+  const res = await fetch(`${API_BASE_URL}/Contact`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -8,10 +10,7 @@ export const fetchContacts = async () => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch accounts");
   }
   return await res.json();
@@ -19,7 +18,7 @@ export const fetchContacts = async () => {
 
 export const fetchContactById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Contact/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/Contact/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -27,10 +26,7 @@ export const fetchContactById = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Contacts By ID's");
   }
   return await res.json();
@@ -38,7 +34,7 @@ export const fetchContactById = async (id) => {
 
 export const createContact = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Contact", {
+  const res = await fetch(`${API_BASE_URL}/Contact`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -86,7 +82,7 @@ export const createContact = async (payload) => {
 export const deleteContact = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Contact/${id}`,
+    `${API_BASE_URL}/Contact/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -104,7 +100,7 @@ export const bulkDeleteContacts = async (ids = []) => {
 export const updateContact = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Contact/${id}`,
+    `${API_BASE_URL}/Contact/${id}`,
     {
       method: "PUT",
       headers: {
@@ -129,7 +125,7 @@ export const updateContact = async (id, payload) => {
 export const fetchContactStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Contact/${id}/stream`,
+    `${API_BASE_URL}/Contact/${id}/stream`,
     {
       method: "GET",
       headers: {
@@ -141,10 +137,7 @@ export const fetchContactStreamById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's stream");
   }
   return await res.json();
@@ -154,7 +147,7 @@ export const fetchContactStreamById = async (id) => {
 export const deleteContactStream = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Note/${id}`,
+    `${API_BASE_URL}/Note/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -169,7 +162,7 @@ export const deleteContactStream = async (id) => {
 //create strean
 export const createContactStream = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Note", {
+  const res = await fetch(`${API_BASE_URL}/Note`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -189,7 +182,7 @@ export const createContactStream = async (payload) => {
 export const contactActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Activities/Contact/${id}/activities`,
+    `${API_BASE_URL}/Activities/Contact/${id}/activities`,
     {
       method: "GET",
       headers: {
@@ -201,10 +194,7 @@ export const contactActivitesById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Accounts Activties");
   }
   return await res.json();
@@ -220,7 +210,7 @@ export const contactActivitesById = async (id) => {
 // this gateway accepts.
 // ---------------------------------------------------------------------------
 
-const CONTACT_API = "https://gateway.aajneetiadvertising.com/Contact";
+const CONTACT_API = `${API_BASE_URL}/Contact`;
 
 const CONTACT_DATE_TYPES = [
   "today",
@@ -324,10 +314,7 @@ export const fetchContactsList = async ({
   });
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch contacts");
   }
 
@@ -351,10 +338,7 @@ const contactSubscription = async (id, method) => {
   });
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error(
       method === "PUT" ? "Could not follow this contact" : "Could not unfollow this contact"
     );

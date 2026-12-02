@@ -82,15 +82,15 @@ IFSC: ${bank.ifsc}`;
 // Field chrome. Inputs sit on the glass as their own slightly-raised
 // surfaces, so the form reads as layers rather than boxes on a panel.
 const FIELD =
-  "h-11 rounded-xl border-transparent bg-white/75 text-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-primary/40";
+  "h-11 rounded-xl border-transparent bg-white/75 dark:bg-white/[0.07] text-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-primary/40";
 
 // Select renders its own trigger button, so reach it through the wrapper
 // rather than editing the shared component.
 const SELECT_FIELD =
-  "[&>div>button]:h-11 [&>div>button]:rounded-xl [&>div>button]:border-transparent [&>div>button]:bg-white/75 [&>div>button]:text-[14px] [&>div>button]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] [&>div>button]:ring-1 [&>div>button]:ring-black/[0.06]";
+  "[&>div>button]:h-11 [&>div>button]:rounded-xl [&>div>button]:border-transparent [&>div>button]:bg-white/75 dark:bg-white/[0.07] [&>div>button]:text-[14px] [&>div>button]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] [&>div>button]:ring-1 [&>div>button]:ring-black/[0.06]";
 
 const TEXTAREA =
-  "w-full rounded-xl border-transparent bg-white/75 px-3.5 py-2.5 text-[14px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60";
+  "w-full rounded-xl border-transparent bg-white/75 dark:bg-white/[0.07] px-3.5 py-2.5 text-[14px] text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60";
 
 const Field = ({ label, required, hint, className = "", children }) => (
   <div className={`space-y-1.5 ${className}`}>
@@ -104,12 +104,12 @@ const Field = ({ label, required, hint, className = "", children }) => (
 
 /** A titled glass card. Each group is its own surface on the panel. */
 const Section = ({ icon, title, children }) => (
-  <section className="rounded-[20px] bg-white/55 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60 sm:p-5">
+  <section className="rounded-[20px] bg-white/55 dark:bg-white/[0.05] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60 sm:p-5">
     <div className="mb-4 flex items-center gap-2.5">
-      <span className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-white text-primary shadow-[0_2px_6px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.03]">
+      <span className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-white dark:bg-card text-primary shadow-[0_2px_6px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.03]">
         <Icon name={icon} size={16} />
       </span>
-      <h4 className="text-[15px] font-semibold text-slate-900">{title}</h4>
+      <h4 className="text-[15px] font-semibold text-slate-900 dark:text-foreground">{title}</h4>
       <span className="h-px flex-1 bg-gradient-to-r from-black/[0.10] to-transparent" />
     </div>
     <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">{children}</div>
@@ -240,7 +240,7 @@ const CreateProfileModal = ({ isOpen, onClose, onCreate }) => {
             role="dialog"
             aria-modal="true"
             aria-label="Add profile"
-            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] bg-white/75 backdrop-blur-2xl ring-1 ring-white/70"
+            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] bg-white/75 dark:bg-white/[0.07] backdrop-blur-2xl ring-1 ring-white/70"
             style={{
               boxShadow:
                 "0 50px 110px -35px rgba(15,23,42,0.55), 0 0 0 1px rgba(172,35,52,0.1), 0 24px 70px -30px rgba(172,35,52,0.35), inset 0 1px 0 rgba(255,255,255,0.85)",
@@ -270,7 +270,7 @@ const CreateProfileModal = ({ isOpen, onClose, onCreate }) => {
                   <Icon name="UserPlus" size={24} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-[23px] font-bold leading-tight tracking-tight text-slate-900">
+                  <h3 className="text-[23px] font-bold leading-tight tracking-tight text-slate-900 dark:text-foreground">
                     Add Profile
                   </h3>
                   <p className="mt-1 text-[13.5px] text-slate-500">
@@ -284,7 +284,7 @@ const CreateProfileModal = ({ isOpen, onClose, onCreate }) => {
                 type="button"
                 onClick={() => !isSaving && onClose()}
                 aria-label="Close"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-colors hover:bg-white hover:text-slate-900"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-card/85 text-slate-600 dark:text-muted-foreground shadow-[0_2px_8px_-2px_rgba(15,23,42,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-colors hover:bg-white dark:bg-card hover:text-slate-900 dark:text-foreground"
               >
                 <Icon name="X" size={18} />
               </button>
@@ -629,12 +629,12 @@ const CreateProfileModal = ({ isOpen, onClose, onCreate }) => {
             </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 border-t border-white/60 bg-white/45 px-6 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:px-7">
+              <div className="flex items-center justify-end gap-3 border-t border-white/60 bg-white/45 dark:bg-white/[0.04] px-6 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:px-7">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={isSaving}
-                  className="rounded-[14px] bg-white/85 px-6 py-2.5 text-[15px] font-semibold text-slate-700 shadow-[0_1px_3px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:bg-white disabled:opacity-60"
+                  className="rounded-[14px] bg-white/85 dark:bg-card/90 px-6 py-2.5 text-[15px] font-semibold text-slate-700 dark:text-muted-foreground shadow-[0_1px_3px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:bg-white dark:bg-card disabled:opacity-60"
                 >
                   Cancel
                 </button>

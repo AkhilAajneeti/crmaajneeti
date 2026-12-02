@@ -57,7 +57,7 @@ const namesOf = (map) =>
 
 const IconTile = ({ name, rgb, size = 44 }) => (
   <span
-    className="flex shrink-0 items-center justify-center rounded-[14px] bg-white shadow-[0_2px_6px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.03]"
+    className="flex shrink-0 items-center justify-center rounded-[14px] bg-white dark:bg-card shadow-[0_2px_6px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.03]"
     style={{ width: size, height: size, color: `rgb(${rgb})` }}
   >
     <Icon name={name} size={size >= 44 ? 20 : 17} />
@@ -69,7 +69,7 @@ const Label = ({ children }) => (
 );
 
 const Value = ({ children }) => (
-  <div className="mt-1.5 text-[15px] font-semibold leading-snug text-slate-900">
+  <div className="mt-1.5 text-[15px] font-semibold leading-snug text-slate-900 dark:text-foreground">
     {children || <span className="font-medium text-slate-400">None</span>}
   </div>
 );
@@ -88,17 +88,17 @@ const StackRow = ({ icon, rgb, label, children, first }) => (
 );
 
 const StackCard = ({ children }) => (
-  <div className="overflow-hidden rounded-[20px] bg-white/55 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60">
+  <div className="overflow-hidden rounded-[20px] bg-white/55 dark:bg-white/[0.05] shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60">
     {children}
   </div>
 );
 
 /** A titled group whose fields sit in their own nested tiles. */
 const Section = ({ icon, rgb, title, children, cols }) => (
-  <div className="rounded-[20px] bg-white/55 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60">
+  <div className="rounded-[20px] bg-white/55 dark:bg-white/[0.05] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-white/60">
     <div className="mb-3 flex items-center gap-2.5">
       <IconTile name={icon} rgb={rgb} size={32} />
-      <h4 className="text-[16px] font-semibold text-slate-900">{title}</h4>
+      <h4 className="text-[16px] font-semibold text-slate-900 dark:text-foreground">{title}</h4>
     </div>
     <div className={`grid gap-3 ${cols}`}>{children}</div>
   </div>
@@ -106,7 +106,7 @@ const Section = ({ icon, rgb, title, children, cols }) => (
 
 const MiniField = ({ icon, rgb, label, children, className = "" }) => (
   <div
-    className={`flex items-start gap-3 rounded-[16px] bg-white/45 px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ring-1 ring-white/50 ${className}`}
+    className={`flex items-start gap-3 rounded-[16px] bg-white/45 dark:bg-white/[0.04] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ring-1 ring-white/50 ${className}`}
   >
     <IconTile name={icon} rgb={rgb} size={38} />
     <div className="min-w-0 flex-1 pt-0.5">
@@ -228,7 +228,7 @@ const LeadDetailsModal = ({
             role="dialog"
             aria-modal="true"
             aria-label={`${name} details`}
-            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] bg-white/70 backdrop-blur-2xl ring-1 ring-white/70"
+            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] bg-white/70 dark:bg-white/[0.06] backdrop-blur-2xl ring-1 ring-white/70"
             style={{
               boxShadow: `0 50px 110px -35px rgba(15,23,42,0.55), 0 0 0 1px rgba(${rgb},0.1), 0 24px 70px -30px rgba(${rgb},0.4), inset 0 1px 0 rgba(255,255,255,0.85)`,
             }}
@@ -251,7 +251,7 @@ const LeadDetailsModal = ({
                 </span>
 
                 <div className="min-w-0">
-                  <h3 className="truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900">
+                  <h3 className="truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900 dark:text-foreground">
                     {name}
                   </h3>
                   <div className="mt-2 flex flex-wrap items-center gap-2.5">
@@ -263,7 +263,7 @@ const LeadDetailsModal = ({
                     )}
                     {/* The surface stays glass; the category colour rides on
                         the dot and the label. */}
-                    <Chip dot={`rgb(${rgb})`} className="bg-white/70 ring-1 ring-white/70">
+                    <Chip dot={`rgb(${rgb})`} className="bg-white/70 dark:bg-white/[0.06] ring-1 ring-white/70">
                       <span style={{ color: `rgb(${rgb})` }}>{accent.label}</span>
                     </Chip>
                   </div>
@@ -274,7 +274,7 @@ const LeadDetailsModal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-600 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-colors hover:bg-white hover:text-slate-900"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-card/85 text-slate-600 dark:text-muted-foreground shadow-[0_2px_8px_-2px_rgba(15,23,42,0.25),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-colors hover:bg-white dark:bg-card hover:text-slate-900 dark:text-foreground"
               >
                 <Icon name="X" size={19} />
               </button>
@@ -301,7 +301,7 @@ const LeadDetailsModal = ({
                             >
                               {row.phoneNumber}
                             </a>
-                            <Chip className="bg-white/70 font-medium text-slate-600 ring-1 ring-black/[0.04]">
+                            <Chip className="bg-white/70 dark:bg-white/[0.06] font-medium text-slate-600 dark:text-muted-foreground ring-1 ring-black/[0.04]">
                               {row.type}
                             </Chip>
                             {row.primary && phones.length > 1 && (
@@ -375,7 +375,7 @@ const LeadDetailsModal = ({
                               className={`rounded-full px-2.5 py-1 text-[12.5px] font-semibold transition-all disabled:opacity-60 ${
                                 selected
                                   ? `${theme.pill} ring-2 ring-offset-1 ring-current`
-                                  : "bg-white/70 text-slate-600 ring-1 ring-black/[0.05] hover:bg-white"
+                                  : "bg-white/70 dark:bg-white/[0.06] text-slate-600 dark:text-muted-foreground ring-1 ring-black/[0.05] hover:bg-white dark:bg-card"
                               }`}
                             >
                               {option.label}
@@ -403,7 +403,7 @@ const LeadDetailsModal = ({
                           type="button"
                           onClick={() => setIsEditingStatus(false)}
                           disabled={isSavingStatus}
-                          className="rounded-[10px] bg-white/70 px-3 py-1.5 text-[13px] font-semibold text-slate-600 ring-1 ring-black/[0.05] transition-colors hover:bg-white disabled:opacity-60"
+                          className="rounded-[10px] bg-white/70 dark:bg-white/[0.06] px-3 py-1.5 text-[13px] font-semibold text-slate-600 dark:text-muted-foreground ring-1 ring-black/[0.05] transition-colors hover:bg-white dark:bg-card disabled:opacity-60"
                         >
                           Cancel
                         </button>
@@ -424,7 +424,7 @@ const LeadDetailsModal = ({
                           onClick={startStatusEdit}
                           aria-label="Edit status"
                           title="Edit status"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-500 shadow-[0_1px_3px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:text-slate-900"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-card/85 text-slate-500 shadow-[0_1px_3px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:text-slate-900 dark:text-foreground"
                         >
                           <Icon name="Pencil" size={13} />
                         </button>
@@ -435,7 +435,7 @@ const LeadDetailsModal = ({
 
                 <MiniField icon="Flag" rgb={rgb} label="Priority">
                   {lead?.priority ? (
-                    <Chip dot={`rgb(${rgb})`} className="bg-white/70 text-slate-800 ring-1 ring-black/[0.04]">
+                    <Chip dot={`rgb(${rgb})`} className="bg-white/70 dark:bg-white/[0.06] text-slate-800 dark:text-foreground ring-1 ring-black/[0.04]">
                       {lead.priority}
                     </Chip>
                   ) : null}
@@ -514,11 +514,11 @@ const LeadDetailsModal = ({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end gap-3 border-t border-white/60 bg-white/45 px-6 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:px-7">
+            <div className="flex items-center justify-end gap-3 border-t border-white/60 bg-white/45 dark:bg-white/[0.04] px-6 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:px-7">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-[14px] bg-white/85 px-6 py-2.5 text-[15px] font-semibold text-slate-700 shadow-[0_1px_3px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:bg-white"
+                className="rounded-[14px] bg-white/85 dark:bg-card/90 px-6 py-2.5 text-[15px] font-semibold text-slate-700 dark:text-muted-foreground shadow-[0_1px_3px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/[0.05] transition-colors hover:bg-white dark:bg-card"
               >
                 Close
               </button>

@@ -1,3 +1,5 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchWorkPlace = async ({ limit, page, filters }) => {
     const token = localStorage.getItem("auth_token");
     const offset = (page - 1) * limit;
@@ -202,7 +204,7 @@ export const fetchWorkPlace = async ({ limit, page, filters }) => {
         })
         .join("&");
 
-    const baseUrl = `https://gateway.aajneetiadvertising.com/CWorkplaceNotes?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
+    const baseUrl = `${API_BASE_URL}/CWorkplaceNotes?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
 
     const url = query ? `${baseUrl}&${query}` : baseUrl;
 
@@ -218,10 +220,7 @@ export const fetchWorkPlace = async ({ limit, page, filters }) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch workplace info");
     }
@@ -232,7 +231,7 @@ export const fetchWorkPlaceById = async ({ id }) => {
     const token = localStorage.getItem("auth_token");
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}`, {
+    const res = await fetch(`${API_BASE_URL}/CWorkplaceNotes/${id}`, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",
@@ -242,10 +241,7 @@ export const fetchWorkPlaceById = async ({ id }) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch workplace info by id");
     }
@@ -256,7 +252,7 @@ export const workPlaceSubscription = async ({ id }) => {
     const token = localStorage.getItem("auth_token");
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}/subscription`, {
+    const res = await fetch(`${API_BASE_URL}/CWorkplaceNotes/${id}/subscription`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -266,10 +262,7 @@ export const workPlaceSubscription = async ({ id }) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch workplace info by id");
     }
@@ -280,7 +273,7 @@ export const workPlaceUnsubscribe = async ({ id }) => {
     const token = localStorage.getItem("auth_token");
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}/subscription`, {
+    const res = await fetch(`${API_BASE_URL}/CWorkplaceNotes/${id}/subscription`, {
         method: "DELETE",
         headers: {
             "Content-Type": "application/json",
@@ -290,10 +283,7 @@ export const workPlaceUnsubscribe = async ({ id }) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to DELETE workplace info by id");
     }
@@ -304,7 +294,7 @@ export const workPlaceUnsubscribe = async ({ id }) => {
 export const createWorkplace = async (payload) => {
     const token = localStorage.getItem("auth_token");
     try {
-        const res = await fetch("https://gateway.aajneetiadvertising.com/CWorkplaceNotes", {
+        const res = await fetch(`${API_BASE_URL}/CWorkplaceNotes`, {
             method: "POST",
             headers: { "Content-Type": "application/json", token: token },
 
@@ -328,7 +318,7 @@ export const updateWorkplace = async (id, payload) => {
 
     try {
         const res = await fetch(
-            `https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}`,
+            `${API_BASE_URL}/CWorkplaceNotes/${id}`,
             {
                 method: "PUT",
                 headers: {
@@ -356,7 +346,7 @@ export const updateWorkplace = async (id, payload) => {
 export const workplaceStreamById = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}/stream`,
+        `${API_BASE_URL}/CWorkplaceNotes/${id}/stream`,
         {
             method: "GET",
             headers: {
@@ -368,10 +358,7 @@ export const workplaceStreamById = async (id) => {
     );
 
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch User's stream");
     }
     return await res.json();
@@ -379,7 +366,7 @@ export const workplaceStreamById = async (id) => {
 export const updateworkplaceStream = async (id, payload) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}/stream`,
+        `${API_BASE_URL}/CWorkplaceNotes/${id}/stream`,
         {
             method: "POST",
             headers: {
@@ -391,10 +378,7 @@ export const updateworkplaceStream = async (id, payload) => {
     );
 
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch User's stream");
     }
     return await res.json();
@@ -407,7 +391,7 @@ export const workplaceActivitesById = async (id) => {
     const token = localStorage.getItem("auth_token");
 
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/Activities/CWorkplaceNotes/${id}/activities`,
+        `${API_BASE_URL}/Activities/CWorkplaceNotes/${id}/activities`,
         {
             method: "GET",
             headers: {
@@ -420,10 +404,7 @@ export const workplaceActivitesById = async (id) => {
 
     if (!res.ok) {
   
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch User's Activties");
     }
     return await res.json();
@@ -432,7 +413,7 @@ export const workplaceActivitesById = async (id) => {
 export const deleteActivity = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/Note/${id}`,
+        `${API_BASE_URL}/Note/${id}`,
         {
             method: "DELETE",
             headers: { "Content-Type": "application/json", token: token },
@@ -454,7 +435,7 @@ export const deleteActivity = async (id) => {
 export const createWorkplacePost = async ({ noteId, post }) => {
     const token = localStorage.getItem("auth_token");
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Note`, {
+    const res = await fetch(`${API_BASE_URL}/Note`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -473,10 +454,7 @@ export const createWorkplacePost = async ({ noteId, post }) => {
 
     if (!res.ok) {
         const text = await res.text();
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error(text || "Failed to post comment");
     }
 
@@ -488,7 +466,7 @@ export const createWorkplacePost = async ({ noteId, post }) => {
 export const updateWorkplacePost = async ({ postId, post }) => {
     const token = localStorage.getItem("auth_token");
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Note/${postId}`, {
+    const res = await fetch(`${API_BASE_URL}/Note/${postId}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -500,10 +478,7 @@ export const updateWorkplacePost = async ({ postId, post }) => {
 
     if (!res.ok) {
         const text = await res.text();
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error(text || "Failed to update comment");
     }
 
@@ -516,7 +491,7 @@ export const deleteWorkplace = async (id) => {
     const token = localStorage.getItem("auth_token");
 
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CWorkplaceNotes/${id}`,
+        `${API_BASE_URL}/CWorkplaceNotes/${id}`,
         {
             method: "DELETE",
             headers: { "Content-Type": "application/json", token: token },
@@ -524,10 +499,7 @@ export const deleteWorkplace = async (id) => {
     );
 
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to delete workplace note");
     }
 

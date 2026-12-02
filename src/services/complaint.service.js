@@ -1,8 +1,10 @@
+import { handleAuthError } from "utils/authError";
 
 
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchComplainById = async (id) => {
     const token = localStorage.getItem("auth_token");
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Case/${id}`, {
+    const res = await fetch(`${API_BASE_URL}/Case/${id}`, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",
@@ -10,10 +12,7 @@ export const fetchComplainById = async (id) => {
         },
     });
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch accounts by id");
     }
     return await res.json();
@@ -21,7 +20,7 @@ export const fetchComplainById = async (id) => {
 
 export const createComplaint = async (payload) => {
     const token = localStorage.getItem("auth_token");
-    const res = await fetch("https://gateway.aajneetiadvertising.com/Case", {
+    const res = await fetch(`${API_BASE_URL}/Case`, {
         method: "POST",
         headers: { "Content-Type": "application/json", token: token },
 
@@ -40,7 +39,7 @@ export const createComplaint = async (payload) => {
 export const updateComplaint = async (id, payload) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/Case/${id}`,
+        `${API_BASE_URL}/Case/${id}`,
         {
             method: "PUT",
             headers: {
@@ -66,7 +65,7 @@ export const updateComplaint = async (id, payload) => {
 export const deleteComplaint = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/Case/${id}`,
+        `${API_BASE_URL}/Case/${id}`,
         {
             method: "DELETE",
             headers: { "Content-Type": "application/json", token: token },
@@ -204,7 +203,7 @@ export const fetchComplaints = async ({ limit, page, filters }) => {
         })
         .join("&");
 
-    const url = `https://gateway.aajneetiadvertising.com/Case?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""
+    const url = `${API_BASE_URL}/Case?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""
         }`;
 
     const res = await fetch(url, {
@@ -216,10 +215,7 @@ export const fetchComplaints = async ({ limit, page, filters }) => {
     });
 
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch complaints");
     }
 

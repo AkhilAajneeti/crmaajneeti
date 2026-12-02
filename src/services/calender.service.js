@@ -1,3 +1,5 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 export const fetchcalenderDetails = async ({ limit, page, filters }) => {
     const token = localStorage.getItem("auth_token");
     const offset = (page - 1) * limit;
@@ -240,7 +242,7 @@ export const fetchcalenderDetails = async ({ limit, page, filters }) => {
         })
         .join("&");
 
-    const baseUrl = `https://gateway.aajneetiadvertising.com/CAttendanceRequest?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
+    const baseUrl = `${API_BASE_URL}/CAttendanceRequest?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
 
     const url = query ? `${baseUrl}&${query}` : baseUrl;
     // console.log("AUTH TOKEN:", token); // 🔍 debug
@@ -255,10 +257,7 @@ export const fetchcalenderDetails = async ({ limit, page, filters }) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch calender info");
     }
@@ -270,7 +269,7 @@ export const fetchAttendanceById = async (id) => {
     const token = localStorage.getItem("auth_token");
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/CAttendanceRequest/${id}`, {
+    const res = await fetch(`${API_BASE_URL}/CAttendanceRequest/${id}`, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",
@@ -280,10 +279,7 @@ export const fetchAttendanceById = async (id) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch attendance");
     }
@@ -293,7 +289,7 @@ export const fetchAttendanceById = async (id) => {
 export const createNewAttendance = async (payload) => {
     const token = localStorage.getItem("auth_token");
     try {
-        const res = await fetch("https://gateway.aajneetiadvertising.com/CAttendanceRequest", {
+        const res = await fetch(`${API_BASE_URL}/CAttendanceRequest`, {
             method: "POST",
             headers: { "Content-Type": "application/json", token: token },
 
@@ -317,7 +313,7 @@ export const createNewAttendance = async (payload) => {
 export const updateAttendance = async (id, payload) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CAttendanceRequest/${id}`,
+        `${API_BASE_URL}/CAttendanceRequest/${id}`,
         {
             method: "PUT",
             headers: {
@@ -338,7 +334,7 @@ export const updateAttendance = async (id, payload) => {
 export const deleteAttendance = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CAttendanceRequest/${id}`,
+        `${API_BASE_URL}/CAttendanceRequest/${id}`,
         {
             method: "DELETE",
             headers: { "Content-Type": "application/json", token: token },
@@ -355,7 +351,7 @@ export const deleteAttendance = async (id) => {
 export const fetchAttendStreamById = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/CAttendanceRequest/${id}/stream`,
+        `${API_BASE_URL}/CAttendanceRequest/${id}/stream`,
         {
             method: "GET",
             headers: {
@@ -365,10 +361,7 @@ export const fetchAttendStreamById = async (id) => {
         },
     );
     if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch User's stream");
     }
 

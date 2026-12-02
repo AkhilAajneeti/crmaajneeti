@@ -1,9 +1,11 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 // fetch
 export const fetchIntegrationAcc = async () => {
   const token = localStorage.getItem("auth_token");
 
 
-  const res = await fetch("https://gateway.aajneetiadvertising.com/LeadCapture", {
+  const res = await fetch(`${API_BASE_URL}/LeadCapture`, {
     method: "GET",
     headers: {
       "Content-Type": "text/plain",
@@ -13,10 +15,7 @@ export const fetchIntegrationAcc = async () => {
 
   if (!res.ok) {
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
 
     throw new Error("Failed to fetch integration accounts");
   }
@@ -29,7 +28,7 @@ export const fetchIntegrationAccById = async (id) => {
   const token = localStorage.getItem("auth_token");
 
 
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/LeadCapture/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/LeadCapture/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "text/plain",
@@ -39,10 +38,7 @@ export const fetchIntegrationAccById = async (id) => {
 
   if (!res.ok) {
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
 
     throw new Error("Failed to fetch integration accounts");
   }
@@ -55,7 +51,7 @@ export const integrateAcc = async (payload) => {
   const token = localStorage.getItem("auth_token");
 
 
-  const res = await fetch("https://gateway.aajneetiadvertising.com/LeadCapture", {
+  const res = await fetch(`${API_BASE_URL}/LeadCapture`, {
     method: "POST",
     headers: {
       "Content-Type": "text/plain",
@@ -77,7 +73,7 @@ export const integrateAcc = async (payload) => {
 export const updateIntergrateAcc = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/LeadCapture/${id}`,
+    `${API_BASE_URL}/LeadCapture/${id}`,
     {
       method: "PUT",
       headers: {
@@ -102,7 +98,7 @@ export const updateIntergrateAcc = async (id, payload) => {
 export const deleteIntegration = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/LeadCapture/${id}`,
+    `${API_BASE_URL}/LeadCapture/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "text/plain", token: token },

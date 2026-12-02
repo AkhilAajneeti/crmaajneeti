@@ -1,10 +1,12 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 /* GET */
 // export const fetchAccounts = async ({ limit, page }) => {
 //   const token = localStorage.getItem("auth_token");
 //   const offset = (page - 1) * limit;
 //   // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-//   const res = await fetch(`https://gateway.aajneetiadvertising.com/Account?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc&attributeSelect=name%2Ctype%2CmodifiedAt%2CmodifiedById%2CmodifiedByName%2CcreatedAt%2CcreatedById%2CcreatedByName`, {
+//   const res = await fetch(`${API_BASE_URL}/Account?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc&attributeSelect=name%2Ctype%2CmodifiedAt%2CmodifiedById%2CmodifiedByName%2CcreatedAt%2CcreatedById%2CcreatedByName`, {
 //     method: "GET",
 //     headers: {
 //       "Content-Type": "application/json",
@@ -160,7 +162,7 @@ export const fetchAccounts = async ({ limit, page, filters = {} }) => {
     })
     .join("&");
 
-  const url = `https://gateway.aajneetiadvertising.com/Account?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""}`;
+  const url = `${API_BASE_URL}/Account?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""}`;
 
 
   const res = await fetch(url, {
@@ -196,7 +198,7 @@ export const fetchAccountsCountByType = async (type) => {
     : "";
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Account?maxSize=1${query}`,
+    `${API_BASE_URL}/Account?maxSize=1${query}`,
     {
       method: "GET",
       headers: { "Content-Type": "application/json", token: token },
@@ -215,7 +217,7 @@ export const fetchAccountById = async (id) => {
   const token = localStorage.getItem("auth_token");
   // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Account/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/Account/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -225,10 +227,7 @@ export const fetchAccountById = async (id) => {
 
   if (!res.ok) {
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
 
     throw new Error("Failed to fetch accounts");
   }
@@ -241,7 +240,7 @@ export const createAccount = async (payload) => {
 
   // `res` is declared out here on purpose. It used to be `const res` inside a
   // try block, which put it out of scope by the time the response was read.
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Account", {
+  const res = await fetch(`${API_BASE_URL}/Account`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
     body: JSON.stringify(payload),
@@ -292,7 +291,7 @@ export const createAccount = async (payload) => {
 export const updateAccount = async (id, payload, versionNumber) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Account/${id}`,
+    `${API_BASE_URL}/Account/${id}`,
     {
       method: "PUT",
       headers: {
@@ -317,7 +316,7 @@ export const updateAccount = async (id, payload, versionNumber) => {
 export const deleteAccount = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Account/${id}`,
+    `${API_BASE_URL}/Account/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -332,7 +331,7 @@ export const deleteAccount = async (id) => {
 export const fetchAccStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Account/${id}/stream`,
+    `${API_BASE_URL}/Account/${id}/stream`,
     {
       method: "GET",
       headers: {
@@ -344,10 +343,7 @@ export const fetchAccStreamById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's stream");
   }
   return await res.json();
@@ -357,7 +353,7 @@ export const fetchAccStreamById = async (id) => {
 export const deleteAccStream = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Note/${id}`,
+    `${API_BASE_URL}/Note/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -372,7 +368,7 @@ export const deleteAccStream = async (id) => {
 //create stream
 export const createAccStream = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Note", {
+  const res = await fetch(`${API_BASE_URL}/Note`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -392,7 +388,7 @@ export const createAccStream = async (payload) => {
 export const accActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Activities/Account/${id}/activities`,
+    `${API_BASE_URL}/Activities/Account/${id}/activities`,
     {
       method: "GET",
       headers: {
@@ -404,10 +400,7 @@ export const accActivitesById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch Accounts Activties");
   }
   return await res.json();
@@ -417,7 +410,7 @@ export const accActivitesById = async (id) => {
 export const fetchTaskByAccount = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Account/${id}/tasksPrimary`,
+    `${API_BASE_URL}/Account/${id}/tasksPrimary`,
     {
       method: "GET",
       headers: {
@@ -429,10 +422,7 @@ export const fetchTaskByAccount = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to Task related to this account");
   }
   return await res.json();
@@ -441,7 +431,7 @@ export const fetchTaskByAccount = async (id) => {
 export const fetchContactByAccount = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Contact?accountId=${id}`,
+    `${API_BASE_URL}/Contact?accountId=${id}`,
     {
       method: "GET",
       headers: {
@@ -453,10 +443,7 @@ export const fetchContactByAccount = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to Contact related to this account");
   }
   return await res.json();
@@ -467,7 +454,7 @@ export const unlinkContactFromAccount = async (id) => {
   const token = localStorage.getItem("auth_token");
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Contact/${id}`,
+    `${API_BASE_URL}/Contact/${id}`,
     {
       method: "PUT",
       headers: {

@@ -1,4 +1,6 @@
+import { handleAuthError } from "utils/authError";
 
+import { API_BASE_URL } from "utils/apiConfig";
 const toLocalISOString = (date) => {
     const tzOffset = date.getTimezoneOffset() * 60000;
     return new Date(date - tzOffset).toISOString().slice(0, -1);
@@ -157,7 +159,7 @@ export const fetchKnowledge = async ({ limit, page, filters = {} }) => {
         })
         .join("&");
 
-    const url = `https://gateway.aajneetiadvertising.com/KnowledgeBaseArticle?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""
+    const url = `${API_BASE_URL}/KnowledgeBaseArticle?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc${query ? `&${query}` : ""
         }`;
 
 
@@ -179,7 +181,7 @@ export const fetchKnowledgeById = async (id) => {
     const token = localStorage.getItem("auth_token");
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/KnowledgeBaseArticle/${id}`, {
+    const res = await fetch(`${API_BASE_URL}/KnowledgeBaseArticle/${id}`, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",
@@ -189,10 +191,7 @@ export const fetchKnowledgeById = async (id) => {
 
     if (!res.ok) {
 
-        if (res.status === 401 || res.status === 403) {
-            localStorage.clear();
-            window.location.href = "/login";
-        }
+        handleAuthError(res);
 
         throw new Error("Failed to fetch accounts");
     }
@@ -203,7 +202,7 @@ export const fetchKnowledgeById = async (id) => {
 export const createArticle = async (payload) => {
     const token = localStorage.getItem("auth_token");
     try {
-        const res = await fetch("https://gateway.aajneetiadvertising.com/KnowledgeBaseArticle", {
+        const res = await fetch(`${API_BASE_URL}/KnowledgeBaseArticle`, {
             method: "POST",
             headers: { "Content-Type": "application/json", token: token },
 
@@ -221,7 +220,7 @@ export const createArticle = async (payload) => {
 export const updateArticle = async (id, payload, versionNumber) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/KnowledgeBaseArticle/${id}`,
+        `${API_BASE_URL}/KnowledgeBaseArticle/${id}`,
         {
             method: "PUT",
             headers: {
@@ -246,7 +245,7 @@ export const updateArticle = async (id, payload, versionNumber) => {
 export const deleteArticle = async (id) => {
     const token = localStorage.getItem("auth_token");
     const res = await fetch(
-        `https://gateway.aajneetiadvertising.com/KnowledgeBaseArticle/${id}`,
+        `${API_BASE_URL}/KnowledgeBaseArticle/${id}`,
         {
             method: "DELETE",
             headers: { "Content-Type": "application/json", token: token },

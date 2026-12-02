@@ -179,7 +179,7 @@ const AttendanceSuccessModal = ({ isOpen, requestType, onClose }) => {
             className={`relative w-full max-w-md overflow-hidden rounded-[24px] p-8 text-center shadow-2xl backdrop-blur-xl ${
               winter
                 ? "border border-sky-100/80 bg-gradient-to-b from-white via-white to-sky-50/80"
-                : "border border-white/60 bg-white/90"
+                : "border border-white/60 bg-white/90 dark:border-white/10 dark:bg-card/95"
             }`}
           >
             {/* Frost along the top edge — the card reads as cold before any

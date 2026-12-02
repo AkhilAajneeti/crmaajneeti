@@ -1,3 +1,5 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 // cache services?
 const CACHE_KEY = "leads_count_cache";
 const CACHE_TTL = 1000 * 60 * 10; // 10 min
@@ -81,7 +83,7 @@ export const fetchLeadsCount = async (filters = []) => {
     })
     .join("&");
 
-  const url = `https://gateway.aajneetiadvertising.com/Lead?${query}&maxSize=1`;
+  const url = `${API_BASE_URL}/Lead?${query}&maxSize=1`;
 
   const res = await fetch(url, {
     method: "GET",
@@ -95,10 +97,7 @@ export const fetchLeadsCount = async (filters = []) => {
     const errorText = await res.text();
     console.error("❌ API Error:", res.status, errorText);
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
 
     throw new Error("Failed to fetch leads count");
   }
@@ -123,7 +122,7 @@ export const fetchLeads = async () => {
   const token = localStorage.getItem("auth_token");
   const user = JSON.parse(localStorage.getItem("login_object"));
 
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Lead`, {
+  const res = await fetch(`${API_BASE_URL}/Lead`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -131,10 +130,7 @@ export const fetchLeads = async () => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch accounts");
   }
   return await res.json();
@@ -365,7 +361,7 @@ export const fetchNewLeads = async ({ limit, page, filters = {}, sort }) => {
     })
     .join("&");
 
-  const baseUrl = `https://gateway.aajneetiadvertising.com/Lead?maxSize=${limit}&offset=${offset}&orderBy=${orderBy}&order=${order}`;
+  const baseUrl = `${API_BASE_URL}/Lead?maxSize=${limit}&offset=${offset}&orderBy=${orderBy}&order=${order}`;
 
   const url = query ? `${baseUrl}&${query}` : baseUrl;
 
@@ -387,7 +383,7 @@ export const fetchNewLeads = async ({ limit, page, filters = {}, sort }) => {
 
 export const fetchLeadsById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`https://gateway.aajneetiadvertising.com/Lead/${id}`, {
+  const res = await fetch(`${API_BASE_URL}/Lead/${id}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -395,10 +391,7 @@ export const fetchLeadsById = async (id) => {
     },
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch accounts by id");
   }
   return await res.json();
@@ -406,7 +399,7 @@ export const fetchLeadsById = async (id) => {
 
 export const createLead = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Lead", {
+  const res = await fetch(`${API_BASE_URL}/Lead`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -426,7 +419,7 @@ export const updateLead = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Lead/${id}`,
+    `${API_BASE_URL}/Lead/${id}`,
     {
       method: "PUT",
       headers: {
@@ -450,7 +443,7 @@ export const updateLead = async (id, payload) => {
 export const deleteLead = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Lead/${id}`,
+    `${API_BASE_URL}/Lead/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -470,7 +463,7 @@ export const bulkDeleteleads = async (ids = []) => {
 export const leadStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Lead/${id}/stream`,
+    `${API_BASE_URL}/Lead/${id}/stream`,
     {
       method: "GET",
       headers: {
@@ -482,10 +475,7 @@ export const leadStreamById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's stream");
   }
   return await res.json();
@@ -493,7 +483,7 @@ export const leadStreamById = async (id) => {
 export const updateStream = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Lead/${id}/stream`,
+    `${API_BASE_URL}/Lead/${id}/stream`,
     {
       method: "POST",
       headers: {
@@ -505,10 +495,7 @@ export const updateStream = async (id, payload) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's stream");
   }
   return await res.json();
@@ -518,7 +505,7 @@ export const updateStream = async (id, payload) => {
 export const deleteActivity = async (id) => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Note/${id}`,
+    `${API_BASE_URL}/Note/${id}`,
     {
       method: "DELETE",
       headers: { "Content-Type": "application/json", token: token },
@@ -533,7 +520,7 @@ export const deleteActivity = async (id) => {
 //create strean
 export const createLeadActivity = async (payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch("https://gateway.aajneetiadvertising.com/Note", {
+  const res = await fetch(`${API_BASE_URL}/Note`, {
     method: "POST",
     headers: { "Content-Type": "application/json", token: token },
 
@@ -553,7 +540,7 @@ export const leadActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Activities/Lead/${id}/activities`,
+    `${API_BASE_URL}/Activities/Lead/${id}/activities`,
     {
       method: "GET",
       headers: {
@@ -565,10 +552,7 @@ export const leadActivitesById = async (id) => {
   );
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
+    handleAuthError(res);
     throw new Error("Failed to fetch User's Activties");
   }
   return await res.json();
@@ -592,7 +576,7 @@ export const fetchThisMonthLeadsCount = async () => {
   const endOfMonth = new Date().toISOString();
 
   const res = await fetch(
-    `https://gateway.aajneetiadvertising.com/Lead?where[0][type]=between&where[0][attribute]=createdAt&where[0][value][]=${startOfMonth}&where[0][value][]=${endOfMonth}&maxSize=1`,
+    `${API_BASE_URL}/Lead?where[0][type]=between&where[0][attribute]=createdAt&where[0][value][]=${startOfMonth}&where[0][value][]=${endOfMonth}&maxSize=1`,
     {
       headers: {
         "Content-Type": "application/json",

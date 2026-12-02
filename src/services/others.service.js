@@ -1,7 +1,9 @@
+import { handleAuthError } from "utils/authError";
+import { API_BASE_URL } from "utils/apiConfig";
 // lead-->source
 export const fetchSources = async () => {
     const token = localStorage.getItem("auth_token")
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Admin/fieldManager/Lead/source`, {
+    const res = await fetch(`${API_BASE_URL}/Admin/fieldManager/Lead/source`, {
         method: 'GET',
         headers: {
             "Content-type": "application/json",
@@ -9,10 +11,7 @@ export const fetchSources = async () => {
         }
     });
     if (!res.ok) {
-        if (res.status == 401 && res.status == 403) {
-            localStorage.clear();
-            window.location.href = '/login';
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch accounts");
 
     }
@@ -22,7 +21,7 @@ export const fetchSources = async () => {
 //Task -> Priority
 export const fetchStatus = async () => {
     const token = localStorage.getItem("auth_token")
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Admin/fieldManager/Lead/status`, {
+    const res = await fetch(`${API_BASE_URL}/Admin/fieldManager/Lead/status`, {
         method: 'GET',
         headers: {
             "Content-type": "application/json",
@@ -30,10 +29,7 @@ export const fetchStatus = async () => {
         }
     });
     if (!res.ok) {
-        if (res.status == 401 && res.status == 403) {
-            localStorage.clear();
-            window.location.href = '/login';
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch accounts");
 
     }
@@ -43,7 +39,7 @@ export const fetchStatus = async () => {
 //account -> types
 export const fetchAccountType = async () => {
     const token = localStorage.getItem("auth_token")
-    const res = await fetch(`https://gateway.aajneetiadvertising.com/Admin/fieldManager/Account/type`, {
+    const res = await fetch(`${API_BASE_URL}/Admin/fieldManager/Account/type`, {
         method: 'GET',
         headers: {
             "Content-type": "application/json",
@@ -51,10 +47,7 @@ export const fetchAccountType = async () => {
         }
     });
     if (!res.ok) {
-        if (res.status == 401 && res.status == 403) {
-            localStorage.clear();
-            window.location.href = '/login';
-        }
+        handleAuthError(res);
         throw new Error("Failed to fetch accounts");
 
     }

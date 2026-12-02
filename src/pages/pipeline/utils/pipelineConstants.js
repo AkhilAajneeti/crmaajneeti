@@ -1,9 +1,10 @@
+import { API_BASE_URL } from "utils/apiConfig";
 // Centralized tunables and enums for the Pipeline module. Anything that
 // might need adjusting per deployment (windows, page size, cache TTL, field
 // name overrides) lives here so the service / classifier / store stay stable.
 
 // --- Backend ---
-export const API_BASE = "https://gateway.aajneetiadvertising.com";
+export const API_BASE = `${API_BASE_URL}`;
 export const LEAD_ENTITY = "Lead";
 
 // EspoCRM field used for "next scheduled follow-up". The spec body uses

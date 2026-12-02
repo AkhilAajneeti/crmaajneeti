@@ -158,7 +158,7 @@ const TeamMembersModal = ({
                 type="button"
                 onClick={() => closeRef.current?.()}
                 aria-label="Close"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#6B5340] ring-1 ring-[#C9A227]/25 transition-colors hover:bg-white hover:text-foreground"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 dark:bg-card/85 text-[#6B5340] ring-1 ring-[#C9A227]/25 transition-colors hover:bg-white dark:bg-card hover:text-foreground"
               >
                 <Icon name="X" size={17} />
               </button>
@@ -168,7 +168,7 @@ const TeamMembersModal = ({
             <div className="relative flex flex-wrap items-center gap-4 px-5 pb-5 pt-5 sm:px-6">
               <motion.div
                 variants={pop}
-                className="rounded-full bg-white p-1 ring-1 ring-[#C9A227]/30 shadow-[0_12px_26px_-16px_rgba(42,26,20,0.55)]"
+                className="rounded-full bg-white dark:bg-card p-1 ring-1 ring-[#C9A227]/30 shadow-[0_12px_26px_-16px_rgba(42,26,20,0.55)]"
               >
                 <Avatar name={teamName} size="60" round />
               </motion.div>
@@ -232,7 +232,7 @@ const TeamMembersModal = ({
                   {Array.from({ length: 4 }).map((_, i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-3 rounded-2xl bg-white/60 px-3 py-2.5 ring-1 ring-[#C9A227]/15"
+                      className="flex items-center gap-3 rounded-2xl bg-white/60 dark:bg-white/[0.05] px-3 py-2.5 ring-1 ring-[#C9A227]/15"
                     >
                       <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-mahroon-400" />
                       <div className="min-w-0 flex-1 space-y-1.5">
@@ -261,10 +261,10 @@ const TeamMembersModal = ({
                       key={member?.id ?? index}
                       custom={index}
                       variants={row}
-                      className="flex items-center justify-between gap-3 rounded-2xl bg-white/75 px-3 py-2.5 ring-1 ring-[#C9A227]/20 shadow-[0_1px_2px_rgba(42,26,20,0.04)]"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-white/75 dark:bg-white/[0.07] px-3 py-2.5 ring-1 ring-[#C9A227]/20 shadow-[0_1px_2px_rgba(42,26,20,0.04)]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="shrink-0 rounded-full bg-white p-0.5 ring-1 ring-[#C9A227]/30">
+                        <span className="shrink-0 rounded-full bg-white dark:bg-card p-0.5 ring-1 ring-[#C9A227]/30">
                           <Avatar
                             name={
                               member?.name ||
@@ -303,7 +303,7 @@ const TeamMembersModal = ({
             </div>
 
             {/* Footer */}
-            <div className="relative flex items-center justify-between gap-3 border-t border-[#C9A227]/25 bg-white/50 px-5 py-3 sm:px-6">
+            <div className="relative flex items-center justify-between gap-3 border-t border-[#C9A227]/25 bg-white/50 dark:bg-white/[0.04] px-5 py-3 sm:px-6">
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Icon name="Info" size={13} />
                 Read-only view

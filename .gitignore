@@ -8,3 +8,9 @@ package-lock.json
 vite.config.*s.*
 
 .vercel
+
+# Local secrets. `.env` was tracked since the first commit, which put every
+# key in it into the repository history.
+.env
+.env.local
+.env.*.local

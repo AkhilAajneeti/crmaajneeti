@@ -19,17 +19,13 @@ import {
   DEFAULT_DATE_TYPE,
 } from "../utils/pipelineConstants";
 
+import { handleAuthError } from "utils/authError";
 // ---------------------------------------------------------------------------
 // Auth + low-level fetch
 // ---------------------------------------------------------------------------
 
 const authToken = () => localStorage.getItem("auth_token");
 
-const handleAuthFailure = () => {
-  localStorage.clear();
-  // Soft redirect — the caller's catch will see the thrown error too.
-  window.location.href = "/login";
-};
 
 const apiFetch = async (url, init = {}) => {
   const token = authToken();
@@ -41,8 +37,9 @@ const apiFetch = async (url, init = {}) => {
       token,
     },
   });
-  if (res.status === 401 || res.status === 403) {
-    handleAuthFailure();
+  // 401 only. A 403 here means the record is out of scope, not that the
+  // session died — it falls through to the normal error path below.
+  if (handleAuthError(res)) {
     throw new Error("Unauthorized");
   }
   if (!res.ok) {

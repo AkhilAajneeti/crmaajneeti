@@ -60,15 +60,15 @@ const VersionHistoryModal = ({ isOpen, onClose, dealId }) => {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-hidden">
+      <div className="bg-white dark:bg-card rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-hidden">
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b bg-gray-50">
-          <h2 className="text-lg font-semibold text-gray-800">
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground">
             Version History
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 hover:text-gray-700 dark:text-muted-foreground"
           >
             ✕
           </button>
@@ -87,20 +87,20 @@ const VersionHistoryModal = ({ isOpen, onClose, dealId }) => {
               return (
                 <div key={item.id} className="mb-6 ml-6 relative">
                   {/* Timeline Dot */}
-                  <span className="absolute -left-[33px] flex items-center justify-center w-5 h-5 rounded-full bg-white border-2 border-gray-400 text-xs">
+                  <span className="absolute -left-[33px] flex items-center justify-center w-5 h-5 rounded-full bg-white dark:bg-card border-2 border-gray-400 text-xs">
                     {activity.icon}
                   </span>
 
                   {/* Activity Card */}
-                  <div className="bg-white p-4 rounded-xl shadow-sm">
+                  <div className="bg-white dark:bg-card p-4 rounded-xl shadow-sm">
                     {/* Title */}
-                    <p className="text-sm font-semibold text-gray-800">
+                    <p className="text-sm font-semibold text-gray-800 dark:text-foreground">
                       {activity.title}
                     </p>
 
                     {/* Description (if Post) */}
                     {activity.description && (
-                      <p className="text-sm text-gray-700 mt-2 bg-gray-50 p-3 rounded-lg">
+                      <p className="text-sm text-gray-700 dark:text-muted-foreground mt-2 bg-gray-50 p-3 rounded-lg">
                         {activity.description}
                       </p>
                     )}

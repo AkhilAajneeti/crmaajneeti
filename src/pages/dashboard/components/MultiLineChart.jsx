@@ -85,7 +85,7 @@ const MultiLineChart = ({ leads = [] }) => {
     });
 
     const results = [];
-    const BATCH_SIZE = 2;
+    const BATCH_SIZE = 6;
 
     for (let i = 0; i < months.length; i += BATCH_SIZE) {
       const batch = months.slice(i, i + BATCH_SIZE);
@@ -144,7 +144,7 @@ const MultiLineChart = ({ leads = [] }) => {
     ];
 
     const results = [];
-    const BATCH_SIZE = 2; // 🔥 same as others
+    const BATCH_SIZE = 6;
 
     for (let i = 0; i < weeks.length; i += BATCH_SIZE) {
       const batch = weeks.slice(i, i + BATCH_SIZE);
@@ -216,7 +216,7 @@ const MultiLineChart = ({ leads = [] }) => {
     });
 
     const results = [];
-    const BATCH_SIZE = 2; // 🔥 tune this (2 or 3 best)
+    const BATCH_SIZE = 6;
 
     for (let i = 0; i < days.length; i += BATCH_SIZE) {
       const batch = days.slice(i, i + BATCH_SIZE);
