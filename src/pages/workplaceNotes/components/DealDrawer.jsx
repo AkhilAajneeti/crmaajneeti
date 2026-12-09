@@ -20,6 +20,7 @@ import {
   useWorkPlaceSubs,
 } from "hooks/useWorkplace";
 
+import { selectStyles } from "utils/reactSelectTheme";
 // Stream-post helpers ------------------------------------------------------
 
 // Turn http(s) URLs in plain text into clickable links. Anything that isn't a
@@ -731,6 +732,7 @@ const DealDrawer = ({
                         CC
                       </label>
                       <ReactSelect
+                        styles={selectStyles}
                         isMulti
                         closeMenuOnSelect={false}
                         components={animatedComponents}

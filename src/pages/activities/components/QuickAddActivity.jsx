@@ -428,7 +428,7 @@ const QuickAddActivity = ({ isOpen, onClose, onAdd }) => {
               Description
             </label>
             <textarea
-              className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary resize-none"
+              className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
               rows={3}
               value={formData?.description}
               onChange={(e) => handleInputChange("description", e.target.value)}

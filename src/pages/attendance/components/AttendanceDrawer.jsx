@@ -29,6 +29,7 @@ import {
   hasFieldRule,
 } from "utils/permissions";
 
+import { selectStyles } from "utils/reactSelectTheme";
 // ── Presentation helpers for the request detail view ──────────────────────
 // Pure formatters; they read the same fields the view already displayed.
 
@@ -1098,6 +1099,7 @@ const AttendanceDrawer = ({
                       CC
                     </label>
                     <ReactSelect
+                      styles={selectStyles}
                       isMulti
                       closeMenuOnSelect={false}
                       components={animatedComponents}
@@ -1206,7 +1208,7 @@ const AttendanceDrawer = ({
                           </h2>
                         </div>
 
-                        <span className="px-3 py-1 text-xs rounded-full bg-yellow-100 text-yellow-700">
+                        <span className="px-3 py-1 text-xs rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
                           {formData?.status || "Pending"}
                         </span>
                       </div>
@@ -1221,7 +1223,7 @@ const AttendanceDrawer = ({
                           value={formData?.name}
                           onChange={handleInputChange}
                           placeholder="Enter reason..."
-                          className="w-full p-3 border border-border rounded-xl focus:ring-2 focus:ring-primary"
+                          className="w-full p-3 border border-border rounded-xl bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                         />
 
                         {/* ✅ Department - Disabled if no permission */}
@@ -1367,7 +1369,7 @@ const AttendanceDrawer = ({
                           value={formData.description}
                           onChange={handleInputChange}
                           rows={4}
-                          className="w-full p-3 border border-border rounded-xl focus:ring-2 focus:ring-primary"
+                          className="w-full p-3 border border-border rounded-xl bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                       </div>
 
@@ -1411,6 +1413,7 @@ const AttendanceDrawer = ({
                           </label>
 
                           <ReactSelect
+                            styles={selectStyles}
                             isMulti
                             options={ccOptions}
                             value={ccOptions.filter((opt) =>
@@ -1848,7 +1851,7 @@ const AttendanceDrawer = ({
                 {showStreamForm && (
                   <form onSubmit={handlePostStream} className="space-y-2">
                     <textarea
-                      className="w-full px-3 py-2 border border-border rounded-lg"
+                      className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground"
                       rows={4}
                       placeholder="Write your comment..."
                       value={streamText}

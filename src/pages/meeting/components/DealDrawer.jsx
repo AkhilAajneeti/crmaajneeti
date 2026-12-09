@@ -20,6 +20,7 @@ import { useAccounts } from "hooks/useAccounts";
 import { ParentSelectorModal } from "components/ParentSelectorModal";
 import { canEditRecord } from "utils/permissions";
 
+import { selectStyles } from "utils/reactSelectTheme";
 // Field-row chrome shared with the leads, account and task drawers: a coloured
 // icon tile, the label above and the value below, so every drawer reads alike.
 const INLINE_TONES = {
@@ -778,6 +779,7 @@ const DealDrawer = ({
                       <div className="flex flex-col gap-y-1">
                         <label className="text-sm font-medium">User</label>
                         <ReactSelect
+                          styles={selectStyles}
                           label="eeee"
                           isMulti
                           closeMenuOnSelect={false}

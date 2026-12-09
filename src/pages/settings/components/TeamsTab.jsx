@@ -31,6 +31,7 @@ import {
   getStoredAcl,
 } from "utils/permissions";
 
+import { selectStyles } from "utils/reactSelectTheme";
 const isCurrentUserAdmin = () => {
   try {
     const user = JSON.parse(localStorage.getItem("login_object") || "{}");
@@ -653,6 +654,7 @@ const TeamsTab = ({ deepLink }) => {
                         <div className="border-border rounded-lg space-y-2 bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary">
                           <h2>Collaborator</h2>
                           <ReactSelect
+                            styles={selectStyles}
                             isMulti
                             options={roleOptions}
                             value={roleOptions.filter((option) =>

@@ -1644,7 +1644,7 @@ const AccountDrawer = ({
                 {showStreamForm && (
                   <form onSubmit={handlePostStream} className="space-y-2">
                     <textarea
-                      className="w-full px-3 py-2 border border-border rounded-lg"
+                      className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground"
                       rows={4}
                       placeholder="Write your comment..."
                       value={streamText}

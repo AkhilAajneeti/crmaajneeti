@@ -60,13 +60,13 @@ const PopoverCard = ({ event, position, onClose }) => {
         top: position.y,
         left: position.x,
         zIndex: 9999,
-        background: "rgba(255, 255, 255, 0.95)",
+        background: "var(--color-popover)",
         backdropFilter: "blur(12px)",
         WebkitBackdropFilter: "blur(12px)",
         borderRadius: 16,
         border: `1.5px solid ${cfg.border}20`,
-        boxShadow: `0 20px 50px rgba(0, 0, 0, 0.08), 
-                    0 0 1px rgba(0, 0, 0, 0.04)`,
+        boxShadow: `0 20px 50px rgba(0, 0, 0, 0.28), 
+                    0 0 1px rgba(0, 0, 0, 0.12)`,
         padding: "20px 24px",
         minWidth: 300,
         animation: isVisible
@@ -143,7 +143,7 @@ const PopoverCard = ({ event, position, onClose }) => {
             background: "transparent",
             border: "none",
             cursor: "pointer",
-            color: "#9CA3AF",
+            color: "var(--color-muted-foreground)",
             fontSize: 20,
             padding: "2px 6px",
             lineHeight: 1,
@@ -159,7 +159,7 @@ const PopoverCard = ({ event, position, onClose }) => {
             e.target.style.background = cfg.light;
           }}
           onMouseLeave={(e) => {
-            e.target.style.color = "#9CA3AF";
+            e.target.style.color = "var(--color-muted-foreground)";
             e.target.style.background = "transparent";
           }}
         >
@@ -172,7 +172,7 @@ const PopoverCard = ({ event, position, onClose }) => {
         style={{
           fontWeight: 700,
           fontSize: 15,
-          color: "#111827",
+          color: "var(--color-foreground)",
           margin: "0 0 14px",
           lineHeight: 1.5,
           letterSpacing: "-0.01em",
@@ -238,7 +238,7 @@ const PopoverCard = ({ event, position, onClose }) => {
             <span
               style={{
                 fontSize: 12,
-                color: "#9CA3AF",
+                color: "var(--color-muted-foreground)",
                 fontWeight: 600,
                 whiteSpace: "nowrap",
               }}
@@ -249,7 +249,7 @@ const PopoverCard = ({ event, position, onClose }) => {
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                color: k === "Status" ? "#059669" : "#374151",
+                color: k === "Status" ? "var(--color-success)" : "var(--color-foreground)",
                 textAlign: "right",
               }}
             >
@@ -282,9 +282,9 @@ const AttendanceCalendar = ({
         id: item.id,
         title: item.requestType,
         date: item.startDate,
-        backgroundColor: cfg.bg || "#E5E7EB",
-        borderColor: cfg.border || "#9CA3AF",
-        textColor: cfg.text || "#374151",
+        backgroundColor: cfg.bg || "var(--color-muted)",
+        borderColor: cfg.border || "var(--color-border)",
+        textColor: cfg.text || "var(--color-foreground)",
         extendedProps: item,
       };
     });
@@ -307,8 +307,8 @@ const AttendanceCalendar = ({
     <div
       style={{
         fontFamily: "'Segoe UI', 'Helvetica Neue', sans-serif",
-        background: "#FFFFFF",
-        minHeight: "100vh",
+        background: "var(--color-background)",
+        borderRadius: 16,
         padding: "28px 24px",
         position: "relative",
       }}
@@ -345,23 +345,23 @@ const AttendanceCalendar = ({
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: rgba(255, 255, 255, 0.5);
-          border-bottom: 1px solid #E5E7EB;
+          background: var(--color-card);
+          border-bottom: 1px solid var(--color-border);
           gap: 12px;
         }
 
         .fc .fc-toolbar-title {
           font-size: 22px !important;
           font-weight: 700 !important;
-          color: #111827 !important;
+          color: var(--color-foreground) !important;
           letter-spacing: -0.01em;
           margin: 0 !important;
         }
 
         .fc .fc-button {
-          background: #FFFFFF !important;
-          border: 1px solid #E5E7EB !important;
-          color: #374151 !important;
+          background: var(--color-card) !important;
+          border: 1px solid var(--color-border) !important;
+          color: var(--color-foreground) !important;
           border-radius: 10px !important;
           font-size: 13px !important;
           font-weight: 600 !important;
@@ -408,14 +408,14 @@ const AttendanceCalendar = ({
         /* Column headers */
         .fc .fc-col-header-cell {
           padding: 12px 0 !important;
-          background: #F9FAFB;
-          border-color: #E5E7EB !important;
+          background: var(--color-muted);
+          border-color: var(--color-border) !important;
         }
 
         .fc .fc-col-header-cell-cushion {
           font-size: 12px !important;
           font-weight: 700 !important;
-          color: #6B7280 !important;
+          color: var(--color-muted-foreground) !important;
           text-transform: uppercase !important;
           letter-spacing: 0.05em !important;
           text-decoration: none !important;
@@ -425,8 +425,8 @@ const AttendanceCalendar = ({
         .fc .fc-daygrid-day {
           transition: all 0.25s ease;
           border-radius: 12px;
-          border: 1px solid #E5E7EB !important;
-          background: #FFFFFF;
+          border: 1px solid var(--color-border) !important;
+          background: var(--color-card);
           position: relative;
         }
 
@@ -438,7 +438,7 @@ const AttendanceCalendar = ({
             160deg,
             rgba(234, 88, 12, 0.13) 0%,
             rgba(234, 88, 12, 0.05) 60%,
-            rgba(255, 255, 255, 0.9) 100%
+            var(--color-card) 100%
           ) !important;
           border-color: rgba(234, 88, 12, 0.35) !important;
         }
@@ -471,7 +471,7 @@ const AttendanceCalendar = ({
         }
 
         .fc .fc-daygrid-day:hover {
-          background: #F9FAFB;
+          background: var(--color-muted);
           border-color: #D1D5DB !important;
           transform: translateY(-2px);
           box-shadow: 0 8px 16px rgba(124, 58, 237, 0.12);
@@ -480,7 +480,7 @@ const AttendanceCalendar = ({
         .fc .fc-daygrid-day-number {
           font-size: 14px !important;
           font-weight: 600 !important;
-          color: #374151 !important;
+          color: var(--color-foreground) !important;
           padding: 8px 10px !important;
           text-decoration: none !important;
         }
@@ -544,20 +544,20 @@ const AttendanceCalendar = ({
         /* Popover */
         .fc .fc-popover {
           border-radius: 14px !important;
-          border: 1px solid #E5E7EB !important;
+          border: 1px solid var(--color-border) !important;
           box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1) !important;
           font-family: 'Segoe UI', 'Helvetica Neue', sans-serif !important;
-          background: #FFFFFF !important;
+          background: var(--color-card) !important;
         }
 
         .fc .fc-popover-header {
-          background: #F9FAFB !important;
+          background: var(--color-muted) !important;
           border-radius: 14px 14px 0 0 !important;
           font-size: 13px !important;
           font-weight: 700 !important;
-          color: #374151 !important;
+          color: var(--color-foreground) !important;
           padding: 12px 16px !important;
-          border-bottom: 1px solid #E5E7EB !important;
+          border-bottom: 1px solid var(--color-border) !important;
         }
 
         .fc .fc-popover-body {
@@ -565,7 +565,7 @@ const AttendanceCalendar = ({
         }
 
         .fc .fc-popover-close {
-          color: #9CA3AF !important;
+          color: var(--color-muted-foreground) !important;
           font-size: 16px !important;
         }
 
@@ -576,18 +576,18 @@ const AttendanceCalendar = ({
         }
 
         .fc-scroller::-webkit-scrollbar-track {
-          background: #F3F4F6;
+          background: var(--color-muted);
           border-radius: 10px;
         }
 
         .fc-scroller::-webkit-scrollbar-thumb {
-          background: #D1D5DB;
+          background: var(--color-border);
           border-radius: 10px;
           transition: background 0.2s ease;
         }
 
         .fc-scroller::-webkit-scrollbar-thumb:hover {
-          background: #9CA3AF;
+          background: var(--color-muted-foreground);
         }
 
         .calendar-wrapper {
@@ -600,9 +600,9 @@ const AttendanceCalendar = ({
         }
 
         .calendar-card {
-          background: #FFFFFF;
+          background: var(--color-card);
           border-radius: 16px;
-          border: 1px solid #E5E7EB;
+          border: 1px solid var(--color-border);
           padding: 0;
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05),
                       0 10px 30px rgba(0, 0, 0, 0.06);

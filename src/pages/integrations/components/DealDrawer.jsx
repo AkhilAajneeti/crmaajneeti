@@ -12,6 +12,7 @@ import {
   updateIntergrateAcc,
 } from "services/intergration.service";
 
+import { selectStyles } from "utils/reactSelectTheme";
 const DealDrawer = ({
   deal,
   isOpen,
@@ -496,6 +497,7 @@ const DealDrawer = ({
 
                   <div className="bg-card border border-border rounded-lg p-4 space-y-4">
                     <ReactSelect
+                      styles={selectStyles}
                       isMulti
                       closeMenuOnSelect={false}
                       components={animatedComponents}
@@ -534,6 +536,7 @@ const DealDrawer = ({
                   </div>
                   <div className="bg-card border border-border rounded-lg p-4 space-y-4">
                     <ReactSelect
+                      styles={selectStyles}
                       isMulti
                       closeMenuOnSelect={false}
                       components={animatedComponents}
@@ -629,6 +632,7 @@ const DealDrawer = ({
 
                   <div className="bg-card border border-border rounded-lg p-4 space-y-4">
                     <ReactSelect
+                      styles={selectStyles}
                       isMulti
                       closeMenuOnSelect={false}
                       components={animatedComponents}
@@ -667,6 +671,7 @@ const DealDrawer = ({
                   </div>
                   <div className="bg-card border border-border rounded-lg p-4 space-y-4">
                     <ReactSelect
+                      styles={selectStyles}
                       isMulti
                       closeMenuOnSelect={false}
                       components={animatedComponents}
