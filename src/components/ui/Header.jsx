@@ -130,33 +130,6 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
         <div className="relative flex items-center justify-between h-full pl-3 pr-4 lg:pl-1.5 lg:pr-6">
           {/* Left Section - Mobile Menu & Logo */}
           <div className="flex items-center space-x-4">
-            {/* The desktop logo lived here. It now sits in the sidebar's
-                own header row, which is visible for the first time — this bar
-                starts where the rail ends, so showing the brand twice side by
-                side would be the only result of keeping it. */}
-            {/* Mobile Logo - Only visible on mobile */}
-            <div className="flex items-center space-x-2 lg:hidden">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-mahroon-200">
-                <img
-                  src="/assets/images/aajneeti-favicon.png"
-                  alt="Aajneeti Connect"
-                  className="h-5 w-5 object-contain"
-                />
-              </div>
-              {/* Word mark and badge drop below 400px. On a 375px phone the
-                  bar also carries the menu, theme, notification and account
-                  controls, and the brand is the one thing already said by the
-                  logo beside it. */}
-              <div className="hidden items-center space-x-2 min-[400px]:flex">
-                <span className="text-lg font-semibold text-foreground">
-                  CRM
-                </span>
-                <span className="px-2 py-0.5 text-xs font-medium bg-mahroon-200 text-accent-foreground rounded-full">
-                  ACL
-                </span>
-              </div>
-            </div>
-
             {/* One menu button for both behaviours. Below `lg` the sidebar
                 is an overlay, so this opens and closes the drawer; from `lg`
                 up it collapses and expands the rail. Same control, same
@@ -192,6 +165,21 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
                 />
               </motion.span>
             </Button>
+
+            {/* Mobile brand — the logo only.
+
+                The "CRM" word mark and the "ACL" badge used to sit beside it.
+                On a phone this bar also carries the menu, theme, notification
+                and account controls, and the mark already says the brand, so
+                the words were the part competing for width. Desktop shows the
+                full name in the sidebar's own header row. */}
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-mahroon-200 lg:hidden">
+              <img
+                src="/assets/images/aajneeti-favicon.png"
+                alt="Aajneeti Connect"
+                className="h-5 w-5 object-contain"
+              />
+            </div>
 
           </div>
 

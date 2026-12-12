@@ -185,7 +185,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
         <div className="relative flex flex-col h-full">
           {/* Header */}
           <div
-            className={`flex items-center justify-between border-b border-border p-6 ${
+            className={`flex items-start justify-between border-b border-border p-6 lg:items-center ${
               isCollapsed ? "lg:flex-col lg:gap-3 lg:px-0 lg:py-4" : ""
             }`}
           >
@@ -224,7 +224,10 @@ const Sidebar = ({ isOpen = false, onClose }) => {
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="lg:hidden shrink-0"
+              // Negative margins cancel part of the row's p-6 so the button
+              // reaches the true top-right corner rather than sitting a
+              // 24px gutter in from it.
+              className="lg:hidden shrink-0 -mr-4 -mt-5"
               aria-label="Close navigation menu"
             >
               <Icon name="X" size={20} />

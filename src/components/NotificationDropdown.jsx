@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isLinkableEntity } from "routes/linkableEntities";
 import Button from "./ui/Button";
+import Icon from "./AppIcon";
 
 const PAGE_SIZE = 5;
 
@@ -293,6 +294,18 @@ const NotificationDropdown = () => {
                 className="px-2 py-1 rounded-full text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 disabled:text-muted-foreground/40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
               >
                 Mark all
+              </button>
+
+              {/* Close. On a phone the panel is `fixed` and covers most of
+                  the screen, so tapping "outside" it is awkward — this gives
+                  the dismiss an obvious target. */}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close notifications"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Icon name="X" size={15} />
               </button>
             </div>
           </div>
