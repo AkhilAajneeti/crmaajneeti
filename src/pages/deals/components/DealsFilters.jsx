@@ -106,6 +106,7 @@ const DealsFilters = ({
   ];
   const IndustryOptions = [
     { value: "AppDev", label: "App Development" },
+    { value: "RELG_Events", label: "RELG_Events" },
     { value: "Automobiles", label: "Automobiles" },
     { value: "B2B", label: "B2B" },
     { value: "BanquetHall", label: "Banquet Hall" },
