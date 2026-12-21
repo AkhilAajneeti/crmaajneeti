@@ -29,7 +29,7 @@ export const fetchLeadsCount = async (filters = []) => {
     filters.map((f) => ({
       ...f,
       value: Array.isArray(f.value) ? [...f.value].sort() : f.value,
-    }))
+    })),
   );
 
   // ✅ 1. MEMORY CACHE
@@ -146,7 +146,6 @@ export const fetchNewLeads = async ({ limit, page, filters = {}, sort }) => {
   const order = sort?.direction === "asc" ? "asc" : "desc";
 
   let where = [];
-
 
   // ✅ DATE FILTER
   if (filters.dateType) {
@@ -307,7 +306,16 @@ export const fetchNewLeads = async ({ limit, page, filters = {}, sort }) => {
       value: filters.source,
     });
   }
-  if (filters.sector) {
+  // update on 21 dec
+  if (Array.isArray(filters.sector)) {
+    if (filters.sector.length) {
+      where.push({
+        type: "in",
+        attribute: "cSector",
+        value: filters.sector,
+      });
+    }
+  } else if (filters.sector) {
     where.push({
       type: "equals",
       attribute: "cSector",
@@ -365,7 +373,6 @@ export const fetchNewLeads = async ({ limit, page, filters = {}, sort }) => {
 
   const url = query ? `${baseUrl}&${query}` : baseUrl;
 
-
   const res = await fetch(url, {
     headers: {
       "Content-Type": "application/json",
@@ -417,21 +424,17 @@ export const createLead = async (payload) => {
 
 export const updateLead = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
-  
-  const res = await fetch(
-    `${API_BASE_URL}/Lead/${id}`,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        token: token,
-      },
-      body: JSON.stringify(payload),
-    }
-  );
 
-  
+  const res = await fetch(`${API_BASE_URL}/Lead/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      token: token,
+    },
+    body: JSON.stringify(payload),
+  });
+
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || "Lead update failed");
@@ -442,13 +445,10 @@ export const updateLead = async (id, payload) => {
 
 export const deleteLead = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(
-    `${API_BASE_URL}/Lead/${id}`,
-    {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json", token: token },
-    }
-  );
+  const res = await fetch(`${API_BASE_URL}/Lead/${id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", token: token },
+  });
   if (!res.ok) {
     throw new Error("Failed to delete contact");
   }
@@ -462,17 +462,14 @@ export const bulkDeleteleads = async (ids = []) => {
 //fetch by Streams
 export const leadStreamById = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(
-    `${API_BASE_URL}/Lead/${id}/stream`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        token: token,
-      },
-    }
-  );
+  const res = await fetch(`${API_BASE_URL}/Lead/${id}/stream`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      token: token,
+    },
+  });
 
   if (!res.ok) {
     handleAuthError(res);
@@ -482,17 +479,14 @@ export const leadStreamById = async (id) => {
 };
 export const updateStream = async (id, payload) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(
-    `${API_BASE_URL}/Lead/${id}/stream`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        token: token,
-      },
-    }
-  );
+  const res = await fetch(`${API_BASE_URL}/Lead/${id}/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      token: token,
+    },
+  });
 
   if (!res.ok) {
     handleAuthError(res);
@@ -504,13 +498,10 @@ export const updateStream = async (id, payload) => {
 //delete activity with notes api
 export const deleteActivity = async (id) => {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(
-    `${API_BASE_URL}/Note/${id}`,
-    {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json", token: token },
-    }
-  );
+  const res = await fetch(`${API_BASE_URL}/Note/${id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", token: token },
+  });
   if (!res.ok) {
     throw new Error("Failed to delete Activity");
   }
@@ -539,17 +530,14 @@ export const createLeadActivity = async (payload) => {
 export const leadActivitesById = async (id) => {
   const token = localStorage.getItem("auth_token");
 
-  const res = await fetch(
-    `${API_BASE_URL}/Activities/Lead/${id}/activities`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        token: token,
-      },
-    }
-  );
+  const res = await fetch(`${API_BASE_URL}/Activities/Lead/${id}/activities`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      token: token,
+    },
+  });
 
   if (!res.ok) {
     handleAuthError(res);
@@ -557,7 +545,6 @@ export const leadActivitesById = async (id) => {
   }
   return await res.json();
 };
-
 
 // for dashboard
 // 🔥 GLOBAL CACHE (top of file)
@@ -570,7 +557,7 @@ export const fetchThisMonthLeadsCount = async () => {
   const startOfMonth = new Date(
     new Date().getFullYear(),
     new Date().getMonth(),
-    1
+    1,
   ).toISOString();
 
   const endOfMonth = new Date().toISOString();
@@ -582,7 +569,7 @@ export const fetchThisMonthLeadsCount = async () => {
         "Content-Type": "application/json",
         token,
       },
-    }
+    },
   );
 
   const data = await res.json();

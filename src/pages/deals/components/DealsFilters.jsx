@@ -236,12 +236,13 @@ const DealsFilters = ({
     "nextContactType",
   ];
   const selectedStatuses = toStatusArray(filters?.status);
+  const selectedSectors = toStatusArray(filters?.sector);
 
   const activeChips = CHIP_KEYS.filter((key) => {
     const value = filters?.[key];
     return Array.isArray(value) ? value.length > 0 : Boolean(value);
   })
-    .filter((key) => key !== "status")
+    .filter((key) => !["status", "sector"].includes(key))
     .map((key) => ({
       key,
       label: getFilterChipLabel(key, filters[key]),
@@ -252,6 +253,11 @@ const DealsFilters = ({
       "status",
       selectedStatuses.filter((s) => s !== status),
     );
+  const removeSector = (sector) =>
+    handleFilterChange(
+      "sector",
+      selectedSectors.filter((s) => s !== sector)
+    );
 
   return (
     <div className="bg-card border border-border rounded-lg p-4 mb-6">
@@ -261,7 +267,7 @@ const DealsFilters = ({
           <h2 className="text-lg font-semibold text-foreground">
             Leads ({dealCount})
           </h2>
-          {(activeChips.length > 0 || selectedStatuses.length > 0) && (
+          {(activeChips.length > 0 || selectedStatuses.length > 0 || selectedSectors.length > 0) && (
             <div className="flex flex-wrap items-center gap-2">
               {selectedStatuses.map((status) => (
                 <span
@@ -274,6 +280,32 @@ const DealsFilters = ({
                     onClick={() => removeStatus(status)}
                     aria-label={`Remove ${status} status filter`}
                     className="flex h-4 w-4 items-center justify-center rounded-full opacity-60 transition-all duration-200 hover:bg-black/20 hover:opacity-100"
+                  >
+                    <Icon name="X" size={11} />
+                  </button>
+                </span>
+              ))}
+
+              {/* //update  */}
+              {selectedSectors.map((sector) => (
+                <span
+                  key={`sector-${sector}`}
+                  className="inline-flex items-center gap-1.5
+    rounded-full py-1 pl-3 pr-1.5 text-xs
+    font-semibold shadow-sm bg-primary/10
+    text-primary"
+                >
+                  <span className="truncate max-w-[160px]">
+                    {optionLabel(IndustryOptions, sector)}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => removeSector(sector)}
+                    aria-label={`Remove ${sector} sector filter`}
+                    className="flex h-4 w-4 items-center
+      justify-center rounded-full opacity-60
+      hover:bg-black/20 hover:opacity-100"
                   >
                     <Icon name="X" size={11} />
                   </button>
@@ -405,7 +437,8 @@ const DealsFilters = ({
         <Select
           placeholder="Sectors"
           options={IndustryOptions}
-          value={filters?.sector || ""}
+          multiple
+          value={toStatusArray(filters?.sector) || ""}
           onChange={(value) => handleFilterChange("sector", value)}
           searchable
         />

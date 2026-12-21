@@ -115,7 +115,7 @@ const DealsPage = () => {
       loadLeadsView().filters || {
         search: "",
         status: [],
-        sector: "",
+        sector: [],
         projectName: "",
         source: "",
         assignUser: "",
