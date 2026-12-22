@@ -11,6 +11,7 @@ const ICON_TONES = {
   "/dashboard": { border: "border-rose-200 dark:border-white/10", bg: "bg-rose-50 dark:bg-white/[0.06]", text: "text-rose-500 dark:text-muted-foreground" },
   "/accounts": { border: "border-blue-200 dark:border-white/10", bg: "bg-blue-50 dark:bg-white/[0.06]", text: "text-blue-500 dark:text-muted-foreground" },
   "/leads": { border: "border-emerald-200 dark:border-white/10", bg: "bg-emerald-50 dark:bg-white/[0.06]", text: "text-emerald-500 dark:text-muted-foreground" },
+  "/calling-list": { border: "border-amber-200 dark:border-white/10", bg: "bg-amber-50 dark:bg-white/[0.06]", text: "text-amber-500 dark:text-muted-foreground" },
   "/contacts": { border: "border-teal-200 dark:border-white/10", bg: "bg-teal-50 dark:bg-white/[0.06]", text: "text-teal-500 dark:text-muted-foreground" },
   "/pipeline": { border: "border-violet-200 dark:border-white/10", bg: "bg-violet-50 dark:bg-white/[0.06]", text: "text-violet-500 dark:text-muted-foreground" },
   "/tasks": { border: "border-orange-200 dark:border-white/10", bg: "bg-orange-50 dark:bg-white/[0.06]", text: "text-orange-500 dark:text-muted-foreground" },
@@ -85,6 +86,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       items: [
         { label: "Accounts", path: "/accounts", icon: "Building2", entity: "Account" },
         { label: "Leads", path: "/leads", icon: "Target", entity: "Lead" },
+        {
+          label: "Calling List",
+          path: "/calling-list",
+          icon: "PhoneCall",
+          entity: "Lead",
+        },
         { label: "Contacts", path: "/contacts", icon: "Contact", entity: "Contact" },
         { label: "Pipeline", path: "/pipeline", icon: "Filter" },
         { label: "Task", path: "/tasks", icon: "ListChecks", entity: "Task" },

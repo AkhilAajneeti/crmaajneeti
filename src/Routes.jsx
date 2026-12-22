@@ -15,6 +15,7 @@ import Activities from "./pages/activities";
 import Profile from "pages/profile";
 import Login from "./pages/login";
 import ProtectedRoute from "routes/ProtectedRoute";
+import CallingList from "pages/callingList";
 import EntityRouter from "routes/EntityRouter";
 import TaskPage from "pages/tasks";
 import MeetingPage from "pages/meeting";
@@ -55,6 +56,18 @@ const Routes = () => {
             element={
               <ProtectedRoute>
                 <IntegrationsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Calling List reads and writes Leads, so it is gated on the
+              same entity permission — a user who cannot see leads must not
+              reach them through the queue either. */}
+          <Route
+            path="/calling-list"
+            element={
+              <ProtectedRoute entity="Lead">
+                <CallingList />
               </ProtectedRoute>
             }
           />
