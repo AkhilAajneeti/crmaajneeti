@@ -12,7 +12,7 @@ import { useUsers } from "hooks/useUsers";
 import { useLeadStream } from "hooks/useLeadStream";
 import { useLeadActivity } from "hooks/useLeadActivity";
 import { useQueryClient } from "@tanstack/react-query";
-import { canEdit, canEditRecord } from "utils/permissions";
+import { canEdit, canEditRecord, isAdminUser } from "utils/permissions";
 import { LEAD_STATUS_OPTIONS, getStatusTheme } from "utils/leadStatus";
 import { getInitials } from "utils/followUpUrgency";
 
@@ -342,8 +342,11 @@ const DealDrawer = ({
   const currentUserId = JSON.parse(localStorage.getItem("login_object"))?.id;
 
   const canEditDeal = (deal) =>
-    canEditRecord("Lead", deal) &&
-    deal?.assignedUserId === currentUserId;
+    // Admins edit everything, as the server allows. Everyone else keeps the
+    // stricter rule: only records assigned to them, on top of the ACL.
+    isAdminUser() ||
+    (canEditRecord("Lead", deal) &&
+      deal?.assignedUserId === currentUserId);
   const [massFields, setMassFields] = useState({
     assignedUserId: false,
     status: false,

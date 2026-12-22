@@ -18,7 +18,7 @@ import { useTeams } from "hooks/useTeams";
 import { useLeads } from "hooks/useLeads";
 import { useAccounts } from "hooks/useAccounts";
 import { ParentSelectorModal } from "components/ParentSelectorModal";
-import { canEditRecord } from "utils/permissions";
+import { canEditRecord, isAdminUser } from "utils/permissions";
 
 import { selectStyles } from "utils/reactSelectTheme";
 // Field-row chrome shared with the leads, account and task drawers: a coloured
@@ -192,8 +192,11 @@ const DealDrawer = ({
   const currentUserId = JSON.parse(localStorage.getItem("login_object"))?.id;
 
   const canEditDeal = (deal) =>
-    canEditRecord("Meeting", deal) &&
-    deal?.assignedUserId === currentUserId;
+    // Admins edit everything, as the server allows. Everyone else keeps the
+    // stricter rule: only records assigned to them, on top of the ACL.
+    isAdminUser() ||
+    (canEditRecord("Meeting", deal) &&
+      deal?.assignedUserId === currentUserId);
   const { data: streamData } = useQuery({
     queryKey: ["meetingStream", deal?.id],
     queryFn: () => meetingStreamById(deal.id),

@@ -16,6 +16,21 @@ export const getStoredAcl = () => {
 
 export const hasAcl = () => Boolean(getStoredAcl());
 
+/**
+ * EspoCRM admins bypass roles entirely on the SERVER — every entity, record,
+ * field and permission is open to them. The UI has to answer the same way, or
+ * it hides buttons for actions the server would happily allow. So every check
+ * below returns "allowed" for an admin before it looks at the ACL at all.
+ */
+export const isAdminUser = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem("login_object") || "{}");
+    return String(user?.type ?? "").toLowerCase() === "admin";
+  } catch {
+    return false;
+  }
+};
+
 const isAllowedValue = (value) => {
   if (value === true) return true;
   if (value === false || value == null) return false;
@@ -24,6 +39,7 @@ const isAllowedValue = (value) => {
 };
 
 export const canEntity = (entity, action = "read") => {
+  if (isAdminUser()) return true;
   const acl = getStoredAcl();
   if (!acl) return true;
 
@@ -49,6 +65,7 @@ const getStoredUser = () => {
 };
 
 const getEntityActionValue = (entity, action) => {
+  if (isAdminUser()) return "all";
   const acl = getStoredAcl();
   const entityAcl = acl?.table?.[entity];
 
@@ -102,6 +119,7 @@ export const hasFieldRule = (entity, field) => {
 };
 
 export const canEntityRecord = (entity, action, record) => {
+  if (isAdminUser()) return true;
   const rawAccess = getEntityActionValue(entity, action);
   const access = typeof rawAccess === "string" ? rawAccess.toLowerCase() : rawAccess;
   if (access == null) return true;
@@ -123,6 +141,7 @@ export const canDeleteRecord = (entity, record) =>
   canEntityRecord(entity, "delete", record);
 
 export const canGlobal = (permissionKey) => {
+  if (isAdminUser()) return true;
   const acl = getStoredAcl();
   if (!acl) return true;
 
@@ -130,6 +149,7 @@ export const canGlobal = (permissionKey) => {
 };
 
 export const canReadField = (entity, field) => {
+  if (isAdminUser()) return true;
   const acl = getStoredAcl();
   if (!acl) return true;
 
@@ -140,6 +160,7 @@ export const canReadField = (entity, field) => {
 };
 
 export const canEditField = (entity, field) => {
+  if (isAdminUser()) return true;
   const acl = getStoredAcl();
   if (!acl) return true;
 

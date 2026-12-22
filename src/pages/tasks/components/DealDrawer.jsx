@@ -18,7 +18,7 @@ import { useAccounts } from "hooks/useAccounts";
 import { useNewLeads } from "hooks/useLeads";
 import { ParentSelectorModal } from "../../../components/ParentSelectorModal";
 import RoleGuard from "components/RoleGuard";
-import { canEditRecord } from "utils/permissions";
+import { canEditRecord, isAdminUser } from "utils/permissions";
 
 // Field-row chrome shared with the leads and account drawers: a coloured icon
 // tile, the label above and the value below, so every drawer reads alike.
@@ -181,8 +181,11 @@ const DealDrawer = ({
   const currentUserId = JSON.parse(localStorage.getItem("login_object"))?.id;
 
   const canEditDeal = (deal) =>
-    canEditRecord("Task", deal) &&
-    deal?.assignedUserId === currentUserId;
+    // Admins edit everything, as the server allows. Everyone else keeps the
+    // stricter rule: only records assigned to them, on top of the ACL.
+    isAdminUser() ||
+    (canEditRecord("Task", deal) &&
+      deal?.assignedUserId === currentUserId);
   // mockactivities
 
   const STATUS_OPTIONS = [
