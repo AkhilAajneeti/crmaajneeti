@@ -193,3 +193,44 @@ export const fetchLeadsForAnalysis = async (filters) => {
     return { ...out, hasCampaign: false };
   }
 };
+
+// --- Exact counts ------------------------------------------------------------
+/**
+ * How many leads match `where`, asked of the server directly (maxSize=1, so
+ * only the `total` comes back — no lead data). Exact over every matching
+ * lead, however many there are, unlike the 2,000-lead sample above.
+ */
+const countWhere = async (where) => {
+  const token = localStorage.getItem("auth_token");
+  const query = toQuery(where);
+  const url = `${API_BASE_URL}/Lead?select=id&maxSize=1&offset=0${query ? `&${query}` : ""}`;
+  const res = await fetch(url, { headers: { "Content-Type": "application/json", token } });
+  if (!res.ok) {
+    handleAuthError(res);
+    const err = new Error(`Lead count failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  return Number(data?.total) || 0;
+};
+
+/**
+ * Exact KPI counts for the Leads page filters, one small request per number,
+ * in parallel. `stageStatuses` maps a name to the exact status values in it.
+ * The page's own status filter (if any) is ANDed with each stage, so "Hot"
+ * under a status filter means hot leads among the filtered ones.
+ */
+export const fetchLeadCounts = async (filters, stageStatuses) => {
+  const base = buildLeadWhere(filters);
+  const names = Object.keys(stageStatuses);
+  const [total, ...rest] = await Promise.all([
+    countWhere(base),
+    ...names.map((name) =>
+      stageStatuses[name].length
+        ? countWhere([...base, { type: "in", attribute: "status", value: stageStatuses[name] }])
+        : Promise.resolve(0),
+    ),
+  ]);
+  return Object.fromEntries([["total", total], ...names.map((n, i) => [n, rest[i]])]);
+};

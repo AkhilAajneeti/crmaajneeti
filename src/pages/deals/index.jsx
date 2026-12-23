@@ -29,6 +29,8 @@ import { useLeadDetails } from "hooks/useLeadDetails";
 import { canCreate, canDelete, canEdit, canGlobal } from "utils/permissions";
 import { FestiveRule } from "../../components/FestiveOrnament";
 
+import LeadInsightsStrip from "./analysis/LeadInsightsStrip";
+
 // Lead Analysis is loaded only when first opened, so the Leads page itself
 // downloads nothing extra. If its file fails to load (an old tab after a
 // deploy, a stale dev server), it says so and offers a reload — it must never
@@ -539,6 +541,9 @@ const DealsPage = () => {
                 )}
               </div>
             </div>
+
+            {/* KPI cards + insights — exact API counts, always visible */}
+            <LeadInsightsStrip filters={filters} />
 
             {/* Filters */}
             <DealsFilters

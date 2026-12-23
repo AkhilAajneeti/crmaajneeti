@@ -144,19 +144,24 @@ const groupBy = (rows, keyOf, labelOf) => {
  * leaving everyone to read bars. Groups under `minSize` leads are ignored —
  * "100% conversion" on 2 leads is noise, not a finding.
  */
-export const buildInsights = (result, { minSize = 20 } = {}) => {
+export const buildInsights = (result, { minSize = 20, exact = null } = {}) => {
   const out = [];
   const { kpis, stages, sources, users } = result;
-  if (!kpis.total) return out;
+  // `exact` = server counts { total, lost, junk, new } over EVERY matching
+  // lead. When given, the count-based insights use it instead of the sample.
+  const total = exact ? exact.total : kpis.total;
+  const outOfPlay = exact ? exact.lost + exact.junk : stages.lost + stages.junk;
+  const untouched = exact ? exact.new : kpis.untouched;
+  if (!total) return out;
 
-  const leak = pct(stages.lost + stages.junk, kpis.total);
+  const leak = pct(outOfPlay, total);
   if (leak >= 30) {
     out.push({
       key: "leak",
       icon: "TrendingDown",
       tone: "#EF4444",
       title: `${leak}% lost or junk`,
-      text: `${(stages.lost + stages.junk).toLocaleString("en-IN")} of ${kpis.total.toLocaleString("en-IN")} leads are out of play.`,
+      text: `${outOfPlay.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} leads are out of play.`,
     });
   }
 
@@ -199,12 +204,12 @@ export const buildInsights = (result, { minSize = 20 } = {}) => {
     });
   }
 
-  if (kpis.untouched > 0) {
+  if (untouched > 0) {
     out.push({
       key: "untouched",
       icon: "Hourglass",
       tone: "#3B82F6",
-      title: `${kpis.untouched} never worked`,
+      title: `${untouched.toLocaleString("en-IN")} never worked`,
       text: "Still in New — nobody has called these yet.",
     });
   }
@@ -270,3 +275,10 @@ export const analyseLeads = (rows = []) => {
     sectors: groupBy(rows, sectorsOf, (l, key) => key || "No sector"),
   };
 };
+
+/**
+ * The exact stored status values that make up a stage, for API `in` filters
+ * (which match whole values, not the prefix rule stageOf uses in memory).
+ */
+export const statusValuesOf = (stageKey, options) =>
+  options.map((o) => o.value).filter((v) => stageOf(v).key === stageKey);

@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import Icon from "components/AppIcon";
+import { fmt, plural, fadeUp, stagger, PanelBoundary, IconTile } from "./ui";
 import { fetchLeadsForAnalysis, MAX_LEADS } from "./leadAnalysis.service";
 import {
   analyseLeads,
-  buildInsights,
   stageOf,
   STAGES,
   OTHER_STAGE,
@@ -21,8 +21,6 @@ import {
  * the analysis can only ever break the analysis, never the Leads list.
  */
 
-const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
-const plural = (n, word) => `${fmt(n)} ${word}${Number(n) === 1 ? "" : "s"}`;
 const STAGE_LIST = [...STAGES, OTHER_STAGE];
 const STAGE_ICON = {
   new: "Inbox",
@@ -80,52 +78,7 @@ const convTone = (v) =>
       ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
       : "bg-muted text-muted-foreground";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-};
-const stagger = { show: { transition: { staggerChildren: 0.06 } } };
-
-// --- Error boundary --------------------------------------------------------
-// Local, not the app-wide one: that one replaces the whole screen. Here a
-// crash shows a small message inside the panel and the Leads page carries on.
-class PanelBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { failed: false };
-  }
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error) {
-    console.error("Lead Analysis crashed:", error);
-  }
-
-  render() {
-    if (this.state.failed) {
-      return (
-        <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <Icon name="AlertTriangle" size={16} />
-          Lead Analysis could not be shown. The Leads list below is not affected.
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 // --- Building blocks -----------------------------------------------------------
-const IconTile = ({ name, color, size = 16, box = "h-9 w-9" }) => (
-  <span
-    className={`flex ${box} shrink-0 items-center justify-center rounded-xl`}
-    style={{ backgroundColor: `${color}1f`, color }}
-  >
-    <Icon name={name} size={size} />
-  </span>
-);
-
 const Card = ({ icon, color = "var(--color-primary)", title, subtitle, right, children }) => (
   <motion.section
     variants={fadeUp}
@@ -154,38 +107,6 @@ const Pill = ({ className = "", children, title }) => (
   >
     {children}
   </span>
-);
-
-const Kpi = ({ icon, label, value, sub, color, share }) => (
-  <motion.div
-    variants={fadeUp}
-    className="relative overflow-hidden rounded-2xl border border-border bg-background/70 p-4 shadow-sm"
-  >
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-60 blur-2xl"
-      style={{ backgroundColor: `${color}33` }}
-    />
-    <div className="relative flex items-center justify-between gap-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <IconTile name={icon} color={color} size={14} box="h-7 w-7" />
-    </div>
-    <p className="relative mt-2 text-2xl font-bold tabular-nums text-foreground">{value}</p>
-    {sub && <p className="relative mt-0.5 text-[11.5px] text-muted-foreground">{sub}</p>}
-    {share != null && (
-      <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-        <motion.div
-          className="h-full rounded-full"
-          style={{ backgroundColor: color }}
-          initial={{ width: 0 }}
-          animate={{ width: `${Math.min(100, share)}%` }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-        />
-      </div>
-    )}
-  </motion.div>
 );
 
 const ShowMore = ({ shown, total, onToggle, expanded }) =>
@@ -242,28 +163,6 @@ const StageLegend = () => (
 );
 
 // --- Sections ----------------------------------------------------------------
-const Insights = ({ items }) =>
-  items.length ? (
-    <motion.div variants={stagger} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map((it) => (
-        <motion.div
-          key={it.key}
-          variants={fadeUp}
-          className="flex items-start gap-3 rounded-2xl border p-3.5"
-          style={{ borderColor: `${it.tone}40`, backgroundColor: `${it.tone}0d` }}
-        >
-          <IconTile name={it.icon} color={it.tone} size={15} box="h-8 w-8" />
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-foreground" title={it.title}>
-              {it.title}
-            </p>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">{it.text}</p>
-          </div>
-        </motion.div>
-      ))}
-    </motion.div>
-  ) : null;
-
 const Funnel = ({ funnel, stages, total }) => {
   const max = Math.max(1, ...funnel.map((s) => s.count));
   return (
@@ -764,8 +663,6 @@ const AnalysisBody = ({ filters, onClose }) => {
   });
 
   const result = useMemo(() => analyseLeads(data?.rows || []), [data]);
-  const insights = useMemo(() => buildInsights(result), [result]);
-  const k = result.kpis;
   const activeFilters = Object.entries(filters || {}).filter(([, v]) =>
     Array.isArray(v) ? v.length > 0 : Boolean(v),
   ).length;
@@ -841,36 +738,6 @@ const AnalysisBody = ({ filters, onClose }) => {
                 Newest {fmt(MAX_LEADS)} of {fmt(data.total)} leads analysed.
               </motion.p>
             )}
-
-            <motion.div variants={stagger} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <Kpi
-                icon="Users"
-                label="Leads"
-                value={fmt(data?.capped ? data.total : k.total)}
-                sub={data?.capped ? `Newest ${fmt(k.total)} analysed` : "Matching your filters"}
-                color="#6366F1"
-              />
-              <Kpi icon="Flame" label="Hot" value={fmt(k.hot)} sub={`${k.hotShare}% of leads`} color="#10B981" share={k.hotShare} />
-              <Kpi
-                icon="CheckCircle2"
-                label="Converted"
-                value={fmt(k.converted)}
-                sub={`${k.conversion}% conversion`}
-                color="#15803D"
-                share={k.conversion}
-              />
-              <Kpi
-                icon="Inbox"
-                label="Not worked"
-                value={fmt(k.untouched)}
-                sub="Still New"
-                color="#3B82F6"
-                share={k.total ? (k.untouched / k.total) * 100 : 0}
-              />
-              <Kpi icon="Trash2" label="Junk" value={fmt(k.junk)} sub={`${k.junkShare}% bad data`} color="#64748B" share={k.junkShare} />
-            </motion.div>
-
-            <Insights items={insights} />
 
             <motion.div variants={stagger} className="grid gap-4 lg:grid-cols-2">
               <Funnel funnel={result.funnel} stages={result.stages} total={result.total} />
