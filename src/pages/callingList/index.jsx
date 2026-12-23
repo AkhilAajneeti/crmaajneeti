@@ -23,6 +23,7 @@ import {
   buildQueue,
   DEFAULTS,
 } from "./utils/queueEngine";
+import { createLeadActivity } from "services/leads.service";
 import {
   fetchAttemptState,
   fetchCallableLeads,
@@ -229,15 +230,16 @@ const CallingList = () => {
   );
 
   const built = useMemo(() => buildQueue(enriched, new Date()), [enriched]);
-  const { queue, counts, backlog, skipped, offGuidelineStatuses, examined } = built;
+  const { queue, tail, counts, backlog, skipped, offGuidelineStatuses, examined } = built;
 
-  // The live queue: everything due, minus what this session already handled.
+  // The live queue: everything due, then the old (90+ day) leads as a tail,
+  // minus what this session already handled.
   const live = useMemo(
     () =>
-      queue.filter(
+      [...queue, ...tail].filter(
         (l) => !handled.has(l.id) || handled.get(l.id) !== (l.cNextContact || null),
       ),
-    [queue, handled],
+    [queue, tail, handled],
   );
 
   const lead = live[0];
@@ -305,17 +307,19 @@ const CallingList = () => {
     setIsSaving(true);
 
     try {
+      // The Lead's own Description is never touched. It is one field,
+      // overwritten on every save — so writing call notes there erased the
+      // previous note each time, and the FIRST call erased whatever the lead
+      // arrived with (a Facebook form answer, a typed requirement). Notes go
+      // to the lead's stream instead, below.
       const payload = { status };
 
-      if (closing) {
-        // Spec: "status auto-set to Not Interested - Not Reachable".
-        payload.description =
-          `${DEFAULTS.autoCloseReason}: ${plan?.total || DEFAULTS.maxAttempts} ` +
-          `attempts across both rounds, no contact.` +
-          (note ? ` ${note}` : "");
-      } else {
-        payload.description = note || lead.description || "";
-      }
+      // Spec: "status auto-set to Not Interested - Not Reachable".
+      const closingNote = closing
+        ? `${DEFAULTS.autoCloseReason}: ${plan?.total || DEFAULTS.maxAttempts} ` +
+          `attempts across both rounds, no contact.`
+        : "";
+      const streamText = [closingNote, note].filter(Boolean).join(" ");
 
       if (nextAt) payload.cNextContact = new Date(nextAt).toISOString().slice(0, 19).replace("T", " ");
 
@@ -329,13 +333,38 @@ const CallingList = () => {
       bumpActivity({ dialled: 1, connected: outcome === "connected" ? 1 : 0 });
       markHandled(lead);
 
+      // The note goes to the lead's stream as a Post — the same call, same
+      // payload as Quick Note on the Leads page — so it appears in the lead's
+      // Feedback tab next to every other note, and the history only ever
+      // grows. The first line says it came from a call, and how it went.
+      if (streamText) {
+        const outcomeLabel = outcome === "connected" ? "Connected" : "No answer";
+        createLeadActivity({
+          post: `Call · ${outcomeLabel} · ${status}\n${streamText}`,
+          parentId: lead.id,
+          parentType: "Lead",
+          type: "Post",
+          isInternal: false,
+          attachmentsIds: [],
+        })
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ["lead-stream", lead.id] });
+            queryClient.invalidateQueries({ queryKey: ["calling-notes", lead.id] });
+          })
+          .catch(() =>
+            // The Call row below still keeps the text, so the note is not lost
+            // — but the caller should know it is not on the lead's timeline.
+            toast.error("Call saved, but the note could not be added to the lead's history."),
+          );
+      }
+
       // The Call row is what every count on this screen reads, so the counts
       // refresh only once it exists.
       logCall({
         leadId: lead.id,
         leadName: lead.name,
         outcome,
-        note: closing ? payload.description : note,
+        note: streamText,
         userId: user?.id,
       })
         .catch(() => {})
@@ -556,15 +585,17 @@ const CallingList = () => {
             <button
               type="button"
               onClick={() => switchMode("cleanup")}
-              className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-left text-sm transition-colors hover:bg-amber-100 dark:border-amber-500/25 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
+              className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-left text-sm transition-colors hover:bg-teal-100 dark:border-teal-500/25 dark:bg-teal-500/10 dark:hover:bg-teal-500/15"
             >
-              <Icon name="Archive" size={15} className="text-amber-600 dark:text-amber-300" />
-              <span className="flex-1 text-amber-800 dark:text-amber-200">
-                <strong className="tabular-nums">{backlog.length}</strong> leads older than{" "}
-                {DEFAULTS.backlogCutoffDays} days are held back for a Cleanup drive.
+              <Icon name="Archive" size={15} className="text-teal-600 dark:text-teal-300" />
+              <span className="flex-1 text-teal-800 dark:text-teal-200">
+                <strong className="tabular-nums">{backlog.length}</strong>{" "}
+                {backlog.length === 1 ? "lead" : "leads"} older than{" "}
+                {DEFAULTS.backlogCutoffDays} days{" "}
+                {backlog.length === 1 ? "comes" : "come"} at the end of your queue, marked in teal.
               </span>
-              <span className="text-[12px] font-semibold text-amber-800 underline underline-offset-2 dark:text-amber-200">
-                Open
+              <span className="text-[12px] font-semibold text-teal-800 underline underline-offset-2 dark:text-teal-200">
+                Cleanup drive
               </span>
             </button>
           )}

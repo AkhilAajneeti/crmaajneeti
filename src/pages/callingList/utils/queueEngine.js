@@ -117,6 +117,20 @@ export const BUCKET_META = {
   },
 };
 
+/**
+ * Leads past the backlog cutoff. Deliberately NOT a member of BUCKET: the
+ * ladder, team view and counts iterate BUCKET, and the spec keeps these out of
+ * the daily priority order. They are only served after every real rung is
+ * empty, as a tail, in their own colour so a caller knows the lead is old.
+ */
+export const BACKLOG_BUCKET = 7;
+BUCKET_META[BACKLOG_BUCKET] = {
+  key: "backlog",
+  label: "Old lead",
+  hint: `Older than ${DEFAULTS.backlogCutoffDays} days`,
+  tone: "#0D9488",
+};
+
 // --- Status groups ---------------------------------------------------------
 // Lowercased substring matching, like the rest of the app: reps type status
 // values by hand and casing drifts ("Follow up" vs "Follow Up").
@@ -566,6 +580,7 @@ export const reasonFor = (lead, bucket, now, options = {}) => {
  *   queue           ordered leads, each with `_bucket`, `_reason`, `_missed`
  *   counts          waiting per bucket (the ladder chart)
  *   backlog         leads past the cutoff — the Cleanup drive
+ *   tail            the same backlog leads, decorated, to serve after `queue`
  *   skipped         why every other lead did not make it
  *   promisesToday   promised callbacks falling on today, due yet or not
  *   missedPromises  promised callbacks past the 30-minute grace
@@ -649,8 +664,27 @@ export const buildQueue = (leads = [], now = new Date(), options = {}) => {
     }
   }
 
+  // The tail: backlog leads, served only after the whole queue. Youngest first
+  // — a 95-day-old lead is likelier to pick up than a 400-day-old one.
+  const tail = [...backlog]
+    .sort((a, b) => time(b.createdAt) - time(a.createdAt))
+    .map((lead) => {
+      const created = parseEspoDate(lead.createdAt);
+      const age = created ? Math.floor(daysBetween(now, created)) : null;
+      return {
+        ...lead,
+        _bucket: BACKLOG_BUCKET,
+        _backlog: true,
+        _reason: age
+          ? `Old lead · came in ${age} days ago · called after today's queue`
+          : "Old lead · called after today's queue",
+        _missed: false,
+      };
+    });
+
   return {
     queue,
+    tail,
     counts,
     backlog,
     skipped,

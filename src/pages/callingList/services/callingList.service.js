@@ -371,12 +371,22 @@ const describeStreamNote = (n) => {
   }
 };
 
+/**
+ * The last three NOTES — what people actually wrote.
+ *
+ * Posts come first: call notes and Quick Notes both land as Posts, and they
+ * are the answer to "what did the customer say last time". Every call also
+ * leaves a "Call logged" line in the stream, which says a call happened but
+ * not what was said — those are dropped, or three of them would fill every
+ * slot. Other events (status changes, creation) fill in only when there are
+ * fewer than three posts.
+ */
 export const fetchLeadNotes = async (leadId, limit = 3) => {
   if (!leadId) return [];
 
   try {
     const res = await fetch(
-      `${API_BASE_URL}/Lead/${leadId}/stream?maxSize=${limit * 4}&offset=0`,
+      `${API_BASE_URL}/Lead/${leadId}/stream?maxSize=25&offset=0`,
       { method: "GET", headers: authHeaders() },
     );
 
@@ -386,15 +396,26 @@ export const fetchLeadNotes = async (leadId, limit = 3) => {
     }
 
     const json = await res.json();
-    return (json?.list || [])
-      .map((n) => ({
-        id: n.id,
-        at: n.createdAt,
-        by: n.createdByName || "",
-        text: describeStreamNote(n),
-      }))
-      .filter((n) => n.text)
-      .slice(0, limit);
+    const rows = (json?.list || []).filter(
+      (n) => !(n?.type === "CreateRelated" && n?.data?.entityType === "Call"),
+    );
+
+    const toNote = (n) => ({
+      id: n.id,
+      at: n.createdAt,
+      by: n.createdByName || "",
+      text: describeStreamNote(n),
+      isPost: Boolean(n?.post),
+    });
+
+    const posts = rows.filter((n) => n?.post).map(toNote);
+    const events = rows.filter((n) => !n?.post).map(toNote).filter((n) => n.text);
+
+    const picked = posts.slice(0, limit);
+    if (picked.length < limit) picked.push(...events.slice(0, limit - picked.length));
+
+    // Newest first, whichever kind they are.
+    return picked.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   } catch {
     return [];
   }

@@ -97,7 +97,9 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
   // rung: a new lead is measured from when it arrived, everything else from
   // the time it was promised.
   const timing =
-    lead._bucket === BUCKET.NEW ? ago(lead.createdAt) : ago(lead.cNextContact);
+    lead._bucket === BUCKET.NEW || lead._backlog
+      ? ago(lead.createdAt)
+      : ago(lead.cNextContact);
 
   const copyNumber = () => {
     if (!phone) return;
@@ -122,7 +124,16 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
   const round = attempts < DEFAULTS.round1Attempts ? "Round 1" : "Round 2";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <div
+      className="overflow-hidden rounded-2xl border border-border bg-card"
+      // An old (90+ day) lead gets its colour on the whole card, not just the
+      // top edge, so it never reads as part of the normal queue.
+      style={
+        lead._backlog
+          ? { borderColor: `${tone}66`, backgroundColor: `${tone}0d` }
+          : undefined
+      }
+    >
       {/* Why this lead — the queue chose it, so it owes an explanation. The
           bucket's colour runs along the top edge as a constant reminder of
           which rung is being served. */}
@@ -339,7 +350,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                     style={{ backgroundColor: tone }}
                   />
                   <div className="min-w-0">
-                    <p className="text-[13px] leading-snug text-foreground">
+                    <p className="line-clamp-4 whitespace-pre-line break-words text-[13px] leading-snug text-foreground">
                       {n.text}
                     </p>
                     <p className="mt-0.5 text-[10.5px] text-muted-foreground">
