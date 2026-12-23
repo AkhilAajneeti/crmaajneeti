@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
+import HeaderSnow, { isSnowSeason } from "../HeaderSnow";
 import Icon from "../AppIcon";
 import Button from "./Button";
 
@@ -127,6 +128,8 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
           z-50 sidebar, hiding the hamburger. `left` is set by the class alone:
           0 by default, the rail's width from `lg` up. */}
       <header className="app-header fixed top-0 right-0 h-16 bg-background border-b border-border z-40">
+        {/* Winter only: snow falling behind the header content. */}
+        {isSnowSeason() && <HeaderSnow />}
         <div className="relative flex items-center justify-between h-full pl-3 pr-4 lg:pl-1.5 lg:pr-6">
           {/* Left Section - Mobile Menu & Logo */}
           <div className="flex items-center space-x-4">
