@@ -788,8 +788,8 @@ const AnalysisBody = ({ filters, onClose }) => {
               <h2 className="text-lg font-bold text-foreground sm:text-xl">Lead Analysis</h2>
               <p className="text-[12.5px] text-muted-foreground">
                 {activeFilters
-                  ? `Following the ${activeFilters} filter${activeFilters > 1 ? "s" : ""} applied on the Leads page.`
-                  : "All leads you can see. Use the filters below to narrow it down."}
+                  ? `Following the ${activeFilters} filter${activeFilters > 1 ? "s" : ""} applied above.`
+                  : "All leads you can see. Use the filters above to narrow it down."}
               </p>
             </div>
           </div>

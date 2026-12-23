@@ -68,6 +68,13 @@ const loadLeadsView = () => {
   }
 };
 
+// The ticked rows, kept outside the component. Opening Mass Update moves the
+// URL from /leads to /Lead/mass-update — a different route, so this page
+// remounts and plain useState would come back empty: the drawer then showed
+// "Mass Update (0) Leads" and updated nothing. In memory only, so a reload
+// still starts with nothing ticked.
+let carriedSelection = [];
+
 const DealsPage = () => {
   const navigate = useNavigate();
   // EspoCRM-style URL params: /Lead/<action>/<id?>
@@ -77,7 +84,10 @@ const DealsPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedDeals, setSelectedDeals] = useState([]);
+  const [selectedDeals, setSelectedDeals] = useState(() => carriedSelection);
+  useEffect(() => {
+    carriedSelection = selectedDeals;
+  }, [selectedDeals]);
   const [limit, setLimit] = useState(() => loadLeadsView().limit ?? 20);
   const [page, setPage] = useState(() => loadLeadsView().page ?? 1);
   const [mode, setMode] = useState("view");
@@ -530,17 +540,6 @@ const DealsPage = () => {
               </div>
             </div>
 
-            {/* Lead Analysis — drops down under the header */}
-            {analysisMounted && (
-              <React.Suspense fallback={null}>
-                <LeadAnalysisPanel
-                  open={analysisOpen}
-                  filters={filters}
-                  onClose={() => setAnalysisOpen(false)}
-                />
-              </React.Suspense>
-            )}
-
             {/* Filters */}
             <DealsFilters
               filters={filters}
@@ -555,6 +554,18 @@ const DealsPage = () => {
               canMassUpdate={canMassUpdateLead}
 
             />
+            {/* Lead Analysis — drops down under the filters, so it reads
+                as the result of what was just filtered */}
+            {analysisMounted && (
+              <React.Suspense fallback={null}>
+                <LeadAnalysisPanel
+                  open={analysisOpen}
+                  filters={filters}
+                  onClose={() => setAnalysisOpen(false)}
+                />
+              </React.Suspense>
+            )}
+
             {/* chartsAnanlysis */}
             {showAnalytics && (
               <div className="bg-card border border-border rounded-lg p-5 mb-6 animate-in fade-in slide-in-from-top-4 duration-300">

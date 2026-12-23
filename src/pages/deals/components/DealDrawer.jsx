@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
+import MassUpdateForm from "./MassUpdateForm";
 import Input from "components/ui/Input";
 import toast from "react-hot-toast";
 import Avatar from "react-avatar";
@@ -347,13 +348,17 @@ const DealDrawer = ({
     isAdminUser() ||
     (canEditRecord("Lead", deal) &&
       deal?.assignedUserId === currentUserId);
-  const [massFields, setMassFields] = useState({
-    assignedUserId: false,
-    status: false,
-    source: false,
-    teamId: false,
-    cNextContact: false,
-  });
+  // Mass update keeps its own values, apart from formData, so nothing left
+  // over from a lead viewed earlier can ride along into a bulk change. An
+  // empty value means "leave as it is" — no checkbox step needed.
+  const EMPTY_MASS = { assignedUserId: "", teamId: "", status: "" };
+  const [massValues, setMassValues] = useState(EMPTY_MASS);
+  useEffect(() => {
+    if (mode === "mass-update") setMassValues(EMPTY_MASS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  const setMassValue = (field, value) =>
+    setMassValues((prev) => ({ ...prev, [field]: value || "" }));
   // Source
   const sourceOptions = [
     { value: "Call", label: "Call" },
@@ -370,12 +375,6 @@ const DealDrawer = ({
   // Status
   const statusOptions = LEAD_STATUS_OPTIONS;
 
-  const toggleMassField = (field) => {
-    setMassFields((prev) => ({
-      ...prev,
-      [field]: !prev[field],
-    }));
-  };
 
   const handleEditActivity = (activity) => {
     setEditingActivityId(activity.id);
@@ -698,19 +697,17 @@ const DealDrawer = ({
     e.preventDefault();
 
     const payload = {};
+    if (massValues.assignedUserId) payload.assignedUserId = massValues.assignedUserId;
+    // Lead teams are a link-multiple in EspoCRM: the API field is teamsIds.
+    if (massValues.teamId) payload.teamsIds = [massValues.teamId];
+    if (massValues.status) payload.status = massValues.status;
 
-    if (massFields.assignedUserId)
-      payload.assignedUserId = formData.assignedUserId;
-
-    if (massFields.cNextContact)
-      payload.cNextContact = toEspoDateTime(formData.cNextContact);
-
-    if (massFields.status) payload.status = formData.status;
-
-    if (massFields.source) payload.source = formData.source;
-
+    if (!selectedIds.length) {
+      toast.error("Select leads in the table first");
+      return;
+    }
     if (!Object.keys(payload).length) {
-      toast.error("Select at least one field");
+      toast.error("Choose at least one thing to change");
       return;
     }
 
@@ -1173,82 +1170,39 @@ const DealDrawer = ({
                 </form>
               </div>
             )}
-            {/* mass upadte */}
+            {/* Mass update — pick a value to change it; leave it empty to keep it. */}
             {isMassUpdate && (
-              <form className="space-y-6 p-5" onSubmit={handleBulkUpdate}>
-                <h3 className="text-lg font-semibold text-foreground">
-                  Mass Update Leads
-                </h3>
-
-                <p className="text-sm text-muted-foreground">
-                  Updating {selectedIds.length} selected Leads
-                </p>
-                <div className="grid grid-cols-1 gap-4">
-                  {/* Assigned User */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.assignedUserId}
-                      onChange={() => toggleMassField("assignedUserId")}
-                    />
-                    <Select
-                      label="Assigned User"
-                      icon="UserCheck"
-                      value={formData.assignedUserId}
-                      options={userOptions}
-                      disabled={!massFields.assignedUserId}
-                      onChange={(v) => handleChange("assignedUserId", v)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  {/* Team */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.teamId}
-                      onChange={() => toggleMassField("teamId")}
-                    />
-                    <Select
-                      label="Team"
-                      icon="Network"
-                      value={formData.teamId}
-                      options={teamOptions}
-                      disabled={!massFields.teamId}
-                      onChange={(v) => handleChange("teamId", v)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  {/* Status */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.status}
-                      onChange={() => toggleMassField("status")}
-                    />
-                    <Select
-                      label="Status"
-                      icon="CircleDot"
-                      value={formData.status}
-                      options={statusOptions}
-                      disabled={!massFields.status}
-                      onChange={(v) => handleChange("status", v)}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button variant="ghost" onClick={onClose}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">
-                    Update {selectedIds.length} Accounts
-                  </Button>
-                </div>
-              </form>
+              <MassUpdateForm
+                count={selectedIds.length}
+                values={massValues}
+                onChange={setMassValue}
+                onReset={() => setMassValues(EMPTY_MASS)}
+                onSubmit={handleBulkUpdate}
+                onCancel={onClose}
+                fields={[
+                  {
+                    key: "assignedUserId",
+                    label: "Assigned User",
+                    icon: "UserCheck",
+                    hint: "Who owns these leads",
+                    options: userOptions,
+                  },
+                  {
+                    key: "teamId",
+                    label: "Team",
+                    icon: "Network",
+                    hint: "Replaces the team on every selected lead",
+                    options: teamOptions,
+                  },
+                  {
+                    key: "status",
+                    label: "Status",
+                    icon: "CircleDot",
+                    hint: "Move them all to one status",
+                    options: statusOptions,
+                  },
+                ]}
+              />
             )}
 
             {!showForm && !isMassUpdate && deal && (

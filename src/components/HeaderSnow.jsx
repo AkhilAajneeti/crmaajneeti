@@ -109,17 +109,19 @@ const HeaderSnow = () => {
 
       ctx.clearRect(0, 0, w, h);
 
-      // Falling flakes — white with a faint cool shadow, so they read on the
-      // cream light theme as well as on dark.
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      ctx.shadowColor = "rgba(100,116,139,0.55)";
+      // Pure white vanishes on the cream light theme, so there the flakes take
+      // a pale winter blue. Read every frame: dark mode can flip at any time.
+      const dark = document.documentElement.getAttribute("data-mode") === "dark";
+
+      ctx.fillStyle = dark ? "rgba(255,255,255,0.95)" : "rgba(147,182,219,0.95)";
+      ctx.shadowColor = dark ? "rgba(255,255,255,0.35)" : "rgba(71,105,145,0.45)";
       ctx.shadowBlur = 3;
       for (const f of flakes) {
         f.y += f.speed * dt;
         const x = f.x + Math.sin(t * f.freq + f.phase) * f.drift;
         const ground = h - pileAt(x);
         if (f.y + f.r >= ground) {
-          land(x, f.r * 0.55);
+          land(x, f.r * 1.1);
           Object.assign(f, makeFlake(w, true));
           continue;
         }
@@ -130,10 +132,11 @@ const HeaderSnow = () => {
 
       settle();
 
-      // The snowline along the bottom edge.
-      ctx.shadowColor = "rgba(100,116,139,0.45)";
+      // The snowline along the bottom edge: white body, and in light mode a
+      // thin cool rim on top so it does not dissolve into the cream.
+      ctx.shadowColor = dark ? "rgba(255,255,255,0.25)" : "rgba(71,105,145,0.35)";
       ctx.shadowBlur = 4;
-      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.fillStyle = "rgba(255,255,255,0.98)";
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let i = 0; i < pile.length; i++) ctx.lineTo(i * COLUMN, h - pile[i]);
@@ -141,6 +144,17 @@ const HeaderSnow = () => {
       ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
+      if (!dark) {
+        ctx.strokeStyle = "rgba(147,182,219,0.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < pile.length; i++) {
+          const y = h - pile[i];
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo(i * COLUMN, y);
+        }
+        ctx.stroke();
+      }
 
       raf = requestAnimationFrame(draw);
     };
