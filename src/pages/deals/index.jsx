@@ -29,6 +29,13 @@ import { useLeadDetails } from "hooks/useLeadDetails";
 import { canCreate, canDelete, canEdit, canGlobal } from "utils/permissions";
 import { FestiveRule } from "../../components/FestiveOrnament";
 
+// Lead Analysis is loaded only when first opened, so the Leads page itself
+// downloads nothing extra. If its chunk fails to load, it renders nothing
+// rather than taking the page down.
+const LeadAnalysisPanel = React.lazy(() =>
+  import("./analysis/LeadAnalysisPanel").catch(() => ({ default: () => null }))
+);
+
 // List view-state (filters/page/limit/sort) is persisted per browser-tab session
 // so it survives the remount that happens when the drawer route opens/closes.
 // Cleared only when the user explicitly clears filters.
@@ -58,6 +65,15 @@ const DealsPage = () => {
   const [mode, setMode] = useState("view");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  // Becomes true on the first open and stays true, so the panel can animate
+  // closed instead of vanishing — and is never loaded for people who never
+  // open it.
+  const [analysisMounted, setAnalysisMounted] = useState(false);
+  const toggleAnalysis = () => {
+    setAnalysisMounted(true);
+    setAnalysisOpen((open) => !open);
+  };
   const canCreateLead = canCreate("Lead");
   const canEditLead = canEdit("Lead");
   const canDeleteLead = canDelete("Lead");
@@ -455,6 +471,22 @@ const DealsPage = () => {
                 </p>
               </div>
               <div className="flex items-center justify-end space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={toggleAnalysis}
+                  aria-expanded={analysisOpen}
+                >
+                  <Icon name="ChartPie" size={16} className="mr-2" />
+                  <span className="hidden sm:inline">Lead&nbsp;</span>Analysis
+                  <Icon
+                    name="ChevronDown"
+                    size={15}
+                    className={`ml-1.5 transition-transform duration-300 ${
+                      analysisOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </Button>
+
                 {canExportLead && (
                   <Button
                     className="linearbg-1 text-white hover:text-white"
@@ -479,6 +511,17 @@ const DealsPage = () => {
                 )}
               </div>
             </div>
+
+            {/* Lead Analysis — drops down under the header */}
+            {analysisMounted && (
+              <React.Suspense fallback={null}>
+                <LeadAnalysisPanel
+                  open={analysisOpen}
+                  filters={filters}
+                  onClose={() => setAnalysisOpen(false)}
+                />
+              </React.Suspense>
+            )}
 
             {/* Filters */}
             <DealsFilters
