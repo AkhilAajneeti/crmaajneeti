@@ -221,12 +221,16 @@ export const logCall = async ({ leadId, leadName, outcome, note, userId }) => {
     }),
   });
 
+  // Throws on failure so a caller can tell the person — a skip or call that
+  // silently fails to save is a gap in the record nobody knows about.
   if (!res.ok) {
     handleAuthError(res);
-    return null;
+    const err = new Error(`Could not log the call (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
 
-  return res.json().catch(() => null);
+  return res.json().catch(() => ({}));
 };
 
 // --- Reading calls back -------------------------------------------------------

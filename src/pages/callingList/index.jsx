@@ -384,20 +384,51 @@ const CallingList = () => {
   const confirmSkip = () => {
     if (!canSkip || !lead) return;
 
-    // Written to the lead's history, not just a counter: a skip the CRM
-    // cannot see is a skip that never happened.
-    logCall({
-      leadId: lead.id,
-      leadName: lead.name,
+    const skipped = lead;
+    const note = skipNote.trim();
+    const reasonText = `${skipReason}${note ? ` — ${note}` : ""}`;
+
+    // Two records, like a saved call:
+    //  - a Call (status Not Held, name "Skipped — …"): what the Team view and
+    //    the attempt count read, so skips are counted per caller and never
+    //    mistaken for "No answer";
+    //  - a Post on the lead's stream, so the skip and its reason show in the
+    //    Leads page Feedback tab next to call notes and Quick Notes.
+    // The queue moves on straight away; if either save fails, the caller is
+    // told — a skip the CRM never received is a gap nobody would know about.
+    const callSave = logCall({
+      leadId: skipped.id,
+      leadName: skipped.name,
       outcome: "skipped",
-      note: `Skipped: ${skipReason}${skipNote.trim() ? ` — ${skipNote.trim()}` : ""}`,
+      note: `Skipped: ${reasonText}`,
       userId: user?.id,
-    })
-      .catch(() => {})
-      .finally(refreshAfterCall);
+    });
+    const historySave = createLeadActivity({
+      post: `Call · Skipped · ${skipReason}${note ? `\n${note}` : ""}`,
+      parentId: skipped.id,
+      parentType: "Lead",
+      type: "Post",
+      isInternal: false,
+      attachmentsIds: [],
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ["lead-stream", skipped.id] });
+      queryClient.invalidateQueries({ queryKey: ["calling-notes", skipped.id] });
+    });
+
+    Promise.allSettled([callSave, historySave]).then(([call, history]) => {
+      const who = skipped.name || "this lead";
+      if (call.status === "rejected" && history.status === "rejected") {
+        toast.error(`Skip of ${who} was not saved. Check your connection and skip it again if it comes back.`);
+      } else if (call.status === "rejected") {
+        toast.error(`Skip of ${who} is in the lead's history, but was not counted in your skips.`);
+      } else if (history.status === "rejected") {
+        toast.error(`Skip of ${who} was counted, but could not be added to the lead's history.`);
+      }
+      refreshAfterCall();
+    });
 
     bumpActivity({ skipped: 1 });
-    markHandled(lead);
+    markHandled(skipped);
     setSkipOpen(false);
     setSkipReason("");
     setSkipNote("");
