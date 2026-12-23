@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { useCarriedSelection } from "hooks/useCarriedSelection";
 import { useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import toast from "react-hot-toast";
@@ -29,7 +30,9 @@ const KnowledgeBase = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedDeals, setSelectedDeals] = useState([]);
+  // Survives the remount when Mass Update opens (another route), dropped
+  // when the user leaves this module. See hooks/useCarriedSelection.
+  const [selectedDeals, setSelectedDeals, dropCarriedSelection] = useCarriedSelection("/knowledge-base", "KnowledgeBaseArticle");
   const [limit, setLimit] = useState(20);
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState("view");
@@ -317,6 +320,10 @@ const KnowledgeBase = () => {
   };
 
   const handleBulkUpdateArticle = async (payload) => {
+    // The drawer navigates back to the list before this finishes, so this
+    // instance is gone by the time setSelected([]) below runs. Clear the
+    // carried selection now, or the new list page would re-tick these rows.
+    dropCarriedSelection();
     try {
       toast.loading("Updating article...", { id: "bulk-update" });
 

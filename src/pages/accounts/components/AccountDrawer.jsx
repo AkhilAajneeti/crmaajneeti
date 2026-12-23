@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import MassUpdateForm from "components/MassUpdateForm";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import Avatar from "react-avatar";
@@ -124,12 +125,16 @@ const AccountDrawer = ({
 
   const [users, setUsers] = useState([]);
   const [team, setTeam] = useState([]);
-  const [massFields, setMassFields] = useState({
-    assignedUserId: false,
-    industry: false,
-    type: false,
-    teamId: false,
-  });
+  // Mass update keeps its own values, apart from formData, so nothing from a
+  // record viewed earlier rides along. Empty means "leave as it is".
+  const EMPTY_MASS = { assignedUserId: "", teamId: "", type: "", industry: "" };
+  const [massValues, setMassValues] = useState(EMPTY_MASS);
+  useEffect(() => {
+    if (drawerMode === "mass-update") setMassValues(EMPTY_MASS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawerMode]);
+  const setMassValue = (field, value) =>
+    setMassValues((prev) => ({ ...prev, [field]: value || "" }));
 
   const isMassUpdate = drawerMode === "mass-update";
  
@@ -640,12 +645,6 @@ const AccountDrawer = ({
   const toggleActivity = (id) => {
     setExpandedActivityId((prev) => (prev === id ? null : id));
   };
-  const toggleMassField = (key) => {
-    setMassFields((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
   useEffect(() => {
     if (!isOpen) return;
 
@@ -662,12 +661,6 @@ const AccountDrawer = ({
         teamId: "",
       });
 
-      setMassFields({
-        assignedUserId: false,
-        industry: false,
-        type: false,
-        teamId: false,
-      });
     }
 
     if (mode === "create") {
@@ -693,18 +686,17 @@ const AccountDrawer = ({
     e.preventDefault();
 
     const payload = {};
+    if (massValues.assignedUserId) payload.assignedUserId = massValues.assignedUserId;
+    if (massValues.teamId) payload.teamsIds = [massValues.teamId];
+    if (massValues.type) payload.type = massValues.type;
+    if (massValues.industry) payload.industry = massValues.industry;
 
-    if (massFields.assignedUserId)
-      payload.assignedUserId = formData.assignedUserId;
-
-    if (massFields.industry) payload.industry = formData.industry;
-
-    if (massFields.type) payload.type = formData.type;
-
-    if (massFields.teamId) payload.teamId = formData.teamId;
-
+    if (!selectedIds.length) {
+      toast.error("Select accounts in the table first");
+      return;
+    }
     if (!Object.keys(payload).length) {
-      toast.error("Select at least one field");
+      toast.error("Choose at least one thing to change");
       return;
     }
 
@@ -994,94 +986,21 @@ const AccountDrawer = ({
             )}
 
             {isMassUpdate && (
-              <form className="space-y-6" onSubmit={handleBulkUpdate}>
-                <h3 className="text-lg font-semibold text-foreground">
-                  Mass Update Accounts
-                </h3>
-
-                <p className="text-sm text-muted-foreground">
-                  Updating {selectedIds.length} selected accounts
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Assigned User */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.assignedUserId}
-                      onChange={() => toggleMassField("assignedUserId")}
-                    />
-                    <Select
-                      label="Assigned User"
-                      value={formData.assignedUserId}
-                      options={userOptions}
-                      disabled={!massFields.assignedUserId}
-                      onChange={(v) => handleChange("assignedUserId", v)}
-                    />
-                  </div>
-
-                  {/* Industry */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.industry}
-                      onChange={() => toggleMassField("industry")}
-                    />
-                    <Select
-                      label="Industry"
-                      name="industry"
-                      value={formData.industry || ""}
-                      options={IndustryOptions}
-                      onChange={(value) =>
-                        handleSelectChange("industry", value)
-                      }
-                      searchable
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Type */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.type}
-                      onChange={() => toggleMassField("type")}
-                    />
-                    <Select
-                      label="Type"
-                      value={formData.type}
-                      options={accountType}
-                      disabled={!massFields.type}
-                      onChange={(v) => handleChange("type", v)}
-                    />
-                  </div>
-
-                  {/* Team */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={massFields.teamId}
-                      onChange={() => toggleMassField("teamId")}
-                    />
-                    <Select
-                      label="Team"
-                      value={formData.teamId}
-                      options={teamOptions}
-                      disabled={!massFields.teamId}
-                      onChange={(v) => handleChange("teamId", v)}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button variant="ghost" onClick={onClose}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">
-                    Update {selectedIds.length} Accounts
-                  </Button>
-                </div>
-              </form>
+              <MassUpdateForm
+                count={selectedIds.length}
+                noun={{ one: "account", many: "accounts" }}
+                values={massValues}
+                onChange={setMassValue}
+                onReset={() => setMassValues(EMPTY_MASS)}
+                onSubmit={handleBulkUpdate}
+                onCancel={onClose}
+                fields={[
+                  { key: "assignedUserId", label: "Assigned User", icon: "UserCheck", hint: "Who owns them", options: userOptions },
+                  { key: "teamId", label: "Team", icon: "Network", hint: "Replaces the team on every selected one", options: teamOptions },
+                  { key: "type", label: "Type", icon: "Tag", hint: "Account type", options: accountType },
+                  { key: "industry", label: "Industry", icon: "Building2", hint: "Industry", options: IndustryOptions },
+                ]}
+              />
             )}
 
             {activeTab === "overview" &&

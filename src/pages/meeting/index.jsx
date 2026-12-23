@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { useCarriedSelection } from "hooks/useCarriedSelection";
 import { useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import toast from "react-hot-toast";
@@ -33,7 +34,9 @@ const MeetingPage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedDeals, setSelectedDeals] = useState([]);
+  // Survives the remount when Mass Update opens (another route), dropped
+  // when the user leaves this module. See hooks/useCarriedSelection.
+  const [selectedDeals, setSelectedDeals, dropCarriedSelection] = useCarriedSelection("/meeting", "Meeting");
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
@@ -268,6 +271,10 @@ const MeetingPage = () => {
     setCurrentPage(1);
   };
   const handleBulkUpdateMeet = async (payload) => {
+    // The drawer navigates back to the list before this finishes, so this
+    // instance is gone by the time setSelected([]) below runs. Clear the
+    // carried selection now, or the new list page would re-tick these rows.
+    dropCarriedSelection();
     if (!canMassUpdateMeeting) return;
     try {
       toast.loading("Updating meeting...", { id: "bulk-update" });

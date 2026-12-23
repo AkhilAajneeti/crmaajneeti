@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { useCarriedSelection } from "hooks/useCarriedSelection";
 import { useNavigate, useParams } from "react-router-dom";
 import Papa from "papaparse";
 import Header from "../../components/ui/Header";
@@ -75,7 +76,9 @@ const AccountsPage = () => {
     }
   }, [urlAction, urlId]);
 
-  const [selectedAccountIds, setSelectedAccountIds] = useState([]);
+  // Survives the remount when Mass Update opens (another route), dropped
+  // when the user leaves this module. See hooks/useCarriedSelection.
+  const [selectedAccountIds, setSelectedAccountIds, dropCarriedSelection] = useCarriedSelection("/accounts", "Account");
   const canCreateAccount = canCreate("Account");
   const canEditAccount = canEdit("Account");
   const canDeleteAccount = canDelete("Account");
@@ -390,6 +393,10 @@ const AccountsPage = () => {
   };
 
   const handleBulkUpdateAccounts = async (ids, payload) => {
+    // The drawer navigates back to the list before this finishes, so this
+    // instance is gone by the time setSelected([]) below runs. Clear the
+    // carried selection now, or the new list page would re-tick these rows.
+    dropCarriedSelection();
     if (!canMassUpdateAccount) return;
     try {
       toast.loading("Updating accounts...", { id: "bulk-update" });
@@ -494,6 +501,7 @@ const AccountsPage = () => {
             onRowClick={handleRowClick}
             onBulkAction={handleBulkAction}
             onSelectionChange={setSelectedAccountIds}
+            initialSelectedIds={selectedAccountIds}
             isLoading={isLoading}
             page={page}
             setPage={setPage}

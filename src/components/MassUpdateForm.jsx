@@ -4,17 +4,41 @@ import Button from "components/ui/Button";
 import Select from "components/ui/Select";
 
 /**
- * Mass update for the selected leads.
+ * Mass update for the rows ticked in a list — shared by every module.
  *
  * No "tick a box to enable a field" step: a field with a value gets changed,
- * an empty field is left alone. Every dropdown is searchable (the user list
- * runs long) and clearable (to undo a choice), and the summary at the bottom
- * says exactly what will happen before anyone presses the button.
+ * an empty field is left alone. Dropdowns are searchable (user lists run long)
+ * and clearable (to undo a choice), and the summary at the bottom says exactly
+ * what will happen before anyone presses the button.
+ *
+ * fields: [{ key, label, icon, hint, options }]              — a dropdown
+ *         [{ key, label, icon, hint, type: "datetime" }]     — date + time
+ * noun:   { one: "lead", many: "leads" }
  */
-const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, onCancel }) => {
-  const labelOf = (field) =>
-    field.options?.find((o) => String(o.value) === String(values[field.key]))?.label ||
-    values[field.key];
+const fmtDateTime = (v) => {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime())
+    ? v
+    : d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+};
+
+const MassUpdateForm = ({
+  count,
+  noun = { one: "record", many: "records" },
+  fields,
+  values,
+  onChange,
+  onReset,
+  onSubmit,
+  onCancel,
+}) => {
+  const word = count === 1 ? noun.one : noun.many;
+
+  const labelOf = (field) => {
+    const v = values[field.key];
+    if (field.type === "datetime") return fmtDateTime(v);
+    return field.options?.find((o) => String(o.value) === String(v))?.label || v;
+  };
 
   const changes = fields.filter((f) => values[f.key]);
   const nothingSelected = count === 0;
@@ -32,7 +56,7 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
             <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-foreground">
               Mass update
               <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-semibold text-primary">
-                {count} {count === 1 ? "lead" : "leads"}
+                {count} {word}
               </span>
             </h3>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
@@ -44,7 +68,7 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
         {nothingSelected && (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/60 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <Icon name="AlertTriangle" size={16} className="mt-0.5 shrink-0" />
-            No leads are selected. Close this, tick the leads in the table, then
+            No {noun.many} are selected. Close this, tick them in the table, then
             open Mass update again.
           </div>
         )}
@@ -71,7 +95,9 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
                     </span>
                     <div className="min-w-0">
                       <p className="text-[13.5px] font-semibold text-foreground">{f.label}</p>
-                      <p className="truncate text-[11.5px] text-muted-foreground">{f.hint}</p>
+                      {f.hint && (
+                        <p className="truncate text-[11.5px] text-muted-foreground">{f.hint}</p>
+                      )}
                     </div>
                   </div>
                   <span
@@ -84,15 +110,38 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
                     {set ? "Will change" : "No change"}
                   </span>
                 </div>
-                <Select
-                  value={values[f.key]}
-                  options={f.options || []}
-                  placeholder={`Keep current ${f.label.toLowerCase()}`}
-                  searchable
-                  clearable
-                  disabled={nothingSelected}
-                  onChange={(v) => onChange(f.key, v)}
-                />
+
+                {f.type === "datetime" ? (
+                  <div className="relative">
+                    <input
+                      type="datetime-local"
+                      value={values[f.key] || ""}
+                      disabled={nothingSelected}
+                      onChange={(e) => onChange(f.key, e.target.value)}
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 pr-9 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                    />
+                    {set && (
+                      <button
+                        type="button"
+                        title="Keep current"
+                        onClick={() => onChange(f.key, "")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                      >
+                        <Icon name="X" size={13} />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <Select
+                    value={values[f.key]}
+                    options={f.options || []}
+                    placeholder={`Keep current ${f.label.toLowerCase()}`}
+                    searchable
+                    clearable
+                    disabled={nothingSelected}
+                    onChange={(v) => onChange(f.key, v)}
+                  />
+                )}
               </div>
             );
           })}
@@ -103,7 +152,7 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
           <div className="rounded-2xl border border-border bg-muted/40 p-4">
             <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
               <Icon name="ListChecks" size={13} />
-              On {count} {count === 1 ? "lead" : "leads"}, set
+              On {count} {word}, set
             </p>
             <ul className="space-y-1.5">
               {changes.map((f) => (
@@ -134,7 +183,7 @@ const MassUpdateForm = ({ count, fields, values, onChange, onReset, onSubmit, on
           </Button>
           <Button type="submit" disabled={!canSubmit}>
             <Icon name="Check" size={16} className="mr-1.5" />
-            Update {count} {count === 1 ? "lead" : "leads"}
+            Update {count} {word}
           </Button>
         </div>
       </div>

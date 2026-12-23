@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import MassUpdateForm from "components/MassUpdateForm";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
@@ -207,17 +208,16 @@ const DealDrawer = ({
   const users = usersData?.list || [];
   const isMassUpdate = mode === "mass-update";
   const mockStream = streamData?.list || [];
-  const [massFields, setMassFields] = useState({
-    status: false,
-    usersIds: false,
-    startDate: false,
-    dueDate: false,
-  });
-  const toggleMassField = (field) => {
-    setMassFields((prev) => ({ ...prev, [field]: !prev[field] }));
-  };
-
-
+  // Mass update keeps its own values, apart from formData, so nothing from a
+  // record viewed earlier rides along. Empty means "leave as it is".
+  const EMPTY_MASS = { status: "", assignedUserId: "", dateStart: "", dateEnd: "" };
+  const [massValues, setMassValues] = useState(EMPTY_MASS);
+  useEffect(() => {
+    if (mode === "mass-update") setMassValues(EMPTY_MASS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  const setMassValue = (field, value) =>
+    setMassValues((prev) => ({ ...prev, [field]: value || "" }));
   const { data: teamData } = useTeams();
   const { data: accountData } = useAccounts({ limit, page });
   const { data: leadsData } = useLeads();
@@ -413,18 +413,20 @@ const DealDrawer = ({
     e.preventDefault();
 
     const payload = {};
+    if (massValues.status) payload.status = massValues.status;
+    if (massValues.assignedUserId) payload.assignedUserId = massValues.assignedUserId;
+    if (massValues.dateStart) payload.dateStart = toEspoDateTime(massValues.dateStart);
+    if (massValues.dateEnd) payload.dateEnd = toEspoDateTime(massValues.dateEnd);
 
-    if (massFields.status) payload.status = formData.status;
-    if (massFields.usersIds)
-      payload.attendeesUsersIds = formData.attendeeUsers.map((u) => u.value);
-    if (massFields.startDate)
-      payload.dateStart = toEspoDateTime(formData.startDate);
-    if (massFields.dueDate) payload.dateEnd = toEspoDateTime(formData.dueDate);
-
-    if (!Object.keys(payload).length) {
-      toast.error("Select at least one field to update");
+    if (!selectedIds.length) {
+      toast.error("Select meetings in the table first");
       return;
     }
+    if (!Object.keys(payload).length) {
+      toast.error("Choose at least one thing to change");
+      return;
+    }
+
     onBulkUpdate(payload);
     onClose();
   };
@@ -1294,89 +1296,21 @@ const DealDrawer = ({
             )}
 
             {isMassUpdate && (
-              <>
-                <p className="text-sm text-muted-foreground text-center pt-4 fw-bold">
-                  Updating {selectedIds.length} selected tasks
-                </p>
-                <form className="space-y-6 p-6" onSubmit={handleBulkUpdate}>
-                  <div className="bg-card border border-border rounded-lg p-4 space-y-4">
-                    <div className="grid grid-cols-2">
-                      <div className="flex gap-3 items-center">
-                        <input
-                          type="checkbox"
-                          checked={massFields.status}
-                          onChange={() => toggleMassField("status")}
-                        />
-                        <Select
-                          label="Status"
-                          value={formData.status}
-                          options={STATUS_OPTIONS}
-                          disabled={!massFields.status}
-                          onChange={(v) => handleChange("status", v)}
-                        />
-                      </div>
-                      <div className="flex gap-3 items-center">
-                        <input
-                          type="checkbox"
-                          checked={massFields.assignedUserId}
-                          onChange={() => toggleMassField("assignedUserId")}
-                        />
-                        <Select
-                          label="Assigned User"
-                          value={formData.assignedUserId}
-                          options={userOptions}
-                          disabled={!massFields.assignedUserId}
-                          onChange={(v) => handleChange("assignedUserId", v)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-card border border-border rounded-lg p-4 space-y-4">
-                    <div className="grid grid-cols-2">
-                      <div className="flex gap-3 items-center">
-                        <input
-                          type="checkbox"
-                          checked={massFields.startDate}
-                          onChange={() => toggleMassField("startDate")}
-                        />
-
-                        <Input
-                          type="datetime-local"
-                          label="Start Date"
-                          value={formData.startDate}
-                          disabled={!massFields.dueDate}
-                          onChange={(e) =>
-                            handleChange("startDate", e.target.value)
-                          }
-                        />
-                        <input
-                          type="checkbox"
-                          checked={massFields.dueDate}
-                          onChange={() => toggleMassField("dueDate")}
-                        />
-                        <Input
-                          type="datetime-local"
-                          label="End Date"
-                          value={formData.dueDate}
-                          disabled={!massFields.dueDate}
-                          onChange={(e) =>
-                            handleChange("dueDate", e.target.value)
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex justify-end gap-3">
-                    <Button type="button" variant="ghost" onClick={onClose}>
-                      Cancel
-                    </Button>
-                    <Button type="submit">
-                      Update {selectedIds.length} Tasks
-                    </Button>
-                  </div>
-                </form>
-              </>
+              <MassUpdateForm
+                count={selectedIds.length}
+                noun={{ one: "meeting", many: "meetings" }}
+                values={massValues}
+                onChange={setMassValue}
+                onReset={() => setMassValues(EMPTY_MASS)}
+                onSubmit={handleBulkUpdate}
+                onCancel={onClose}
+                fields={[
+                  { key: "status", label: "Status", icon: "CircleDot", hint: "Planned, held, not held", options: STATUS_OPTIONS },
+                  { key: "assignedUserId", label: "Assigned User", icon: "UserCheck", hint: "Who owns them", options: userOptions },
+                  { key: "dateStart", label: "Start", icon: "CalendarClock", hint: "Same start time for all", type: "datetime" },
+                  { key: "dateEnd", label: "End", icon: "CalendarCheck", hint: "Same end time for all", type: "datetime" },
+                ]}
+              />
             )}
           </div>
         </div>

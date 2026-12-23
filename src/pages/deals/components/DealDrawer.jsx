@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
-import MassUpdateForm from "./MassUpdateForm";
+import MassUpdateForm from "components/MassUpdateForm";
 import Input from "components/ui/Input";
 import toast from "react-hot-toast";
 import Avatar from "react-avatar";
@@ -1174,6 +1174,7 @@ const DealDrawer = ({
             {isMassUpdate && (
               <MassUpdateForm
                 count={selectedIds.length}
+                noun={{ one: "lead", many: "leads" }}
                 values={massValues}
                 onChange={setMassValue}
                 onReset={() => setMassValues(EMPTY_MASS)}

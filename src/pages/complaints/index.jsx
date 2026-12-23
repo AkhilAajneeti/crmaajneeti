@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { useCarriedSelection } from "hooks/useCarriedSelection";
 import { useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import toast from "react-hot-toast";
@@ -38,7 +39,9 @@ const Complaints = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedDeals, setSelectedDeals] = useState([]);
+  // Survives the remount when Mass Update opens (another route), dropped
+  // when the user leaves this module. See hooks/useCarriedSelection.
+  const [selectedDeals, setSelectedDeals, dropCarriedSelection] = useCarriedSelection("/complaints", "Case");
   const [limit, setLimit] = useState(20);
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState("view");
@@ -273,7 +276,7 @@ const Complaints = () => {
   const handleBulkAction = (action) => {
     if (action === "mass-update") {
       if (!selectedDeals.length) {
-        toast.error("Select at least one lead");
+        toast.error("Select at least one complaint");
         return;
       }
       navigate("/Case/mass-update");
@@ -282,7 +285,7 @@ const Complaints = () => {
 
     if (action === "export") {
       if (!selectedDeals.length) {
-        toast.error("Select at least one lead");
+        toast.error("Select at least one complaint");
         return;
       }
 
@@ -296,7 +299,7 @@ const Complaints = () => {
 
     if (action === "delete") {
       if (!selectedDeals.length) {
-        toast.error("Select at least one lead");
+        toast.error("Select at least one complaint");
         return;
       }
 
@@ -310,29 +313,30 @@ const Complaints = () => {
   };
   const bulkDeleteMutation = useMutation({
     mutationFn: async (ids) => {
-      return Promise.all(ids.map((id) => deleteLead(id)));
+      // Was deleteLead — sent /Lead/<case id> and never deleted a complaint.
+      return Promise.all(ids.map((id) => deleteComplaint(id)));
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["leads"]);
-      toast.success("Selected leads deleted");
+      queryClient.invalidateQueries({ queryKey: ["complaint"], exact: false });
+      toast.success("Selected complaints deleted");
     },
   });
   const handleConfirmBulkDelete = () => {
     if (!selectedDeals.length) {
-      toast.error("No leads selected");
+      toast.error("No complaints selected");
       return;
     }
 
-    toast.loading("Deleting leads...", { id: "bulk-delete" });
+    toast.loading("Deleting complaints...", { id: "bulk-delete" });
 
     bulkDeleteMutation.mutate(selectedDeals, {
       onSuccess: () => {
-        toast.success("Selected leads deleted", { id: "bulk-delete" });
+        toast.success("Selected complaints deleted", { id: "bulk-delete" });
         setSelectedDeals([]);
         setShowDeleteConfirm(false);
       },
       onError: () => {
-        toast.error("Failed to delete leads", { id: "bulk-delete" });
+        toast.error("Failed to delete complaints", { id: "bulk-delete" });
       },
     });
   };
@@ -346,17 +350,22 @@ const Complaints = () => {
     setPage(1);
   };
   const handleBulkUpdateLeads = async (payload) => {
+    // The drawer navigates back to the list before this finishes, so this
+    // instance is gone by the time setSelected([]) below runs. Clear the
+    // carried selection now, or the new list page would re-tick these rows.
+    dropCarriedSelection();
     try {
-      toast.loading("Updating leads...", { id: "bulk-update" });
+      toast.loading("Updating complaints...", { id: "bulk-update" });
 
-      await Promise.all(selectedDeals.map((id) => updateLead(id, payload)));
+      // Was updateLead — every mass update here was sent to /Lead/<case id>
+      // and failed. Complaints are Cases.
+      await Promise.all(selectedDeals.map((id) => updateComplaint(id, payload)));
 
-      toast.success(`${selectedDeals.length} leads updated`, {
+      toast.success(`${selectedDeals.length} complaints updated`, {
         id: "bulk-update",
       });
 
-      // setLeads(data.list);
-      queryClient.invalidateQueries(["leads"]);
+      queryClient.invalidateQueries({ queryKey: ["complaint"], exact: false });
 
       setSelectedDeals([]);
       setIsDrawerOpen(false);

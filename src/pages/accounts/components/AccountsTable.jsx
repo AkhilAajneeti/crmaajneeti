@@ -62,6 +62,11 @@ const AccountsTable = ({
   onRowClick,
   onBulkAction,
   onSelectionChange,
+  // Rows already ticked when the table mounts. The page remounts when Mass
+  // Update opens (/Account/mass-update is another route); starting from an
+  // empty Set here pushed [] up through onSelectionChange and wiped the
+  // selection the drawer was about to use.
+  initialSelectedIds = [],
   isLoading,
   page,
   setPage,
@@ -75,7 +80,7 @@ const AccountsTable = ({
 }) => {
   // do some changes
 
-  const [selectedRows, setSelectedRows] = useState(new Set());
+  const [selectedRows, setSelectedRows] = useState(() => new Set(initialSelectedIds));
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
   // const [page, setpage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -238,6 +243,13 @@ const AccountsTable = ({
   useEffect(() => {
     onSelectionChange(Array.from(selectedRows));
   }, [selectedRows]);
+
+  // The page clears its selection after a bulk delete or update; without
+  // this the rows stayed ticked here while the page thought none were.
+  useEffect(() => {
+    if (!initialSelectedIds.length && selectedRows.size) setSelectedRows(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSelectedIds]);
 
   const isAllSelected =
     accounts?.length > 0 && selectedRows?.size === accounts?.length;
