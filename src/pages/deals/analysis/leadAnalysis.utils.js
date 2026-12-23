@@ -130,6 +130,79 @@ const groupBy = (rows, keyOf, labelOf) => {
 };
 
 /**
+ * Plain-language takeaways, so the panel says what the charts mean instead of
+ * leaving everyone to read bars. Groups under `minSize` leads are ignored —
+ * "100% conversion" on 2 leads is noise, not a finding.
+ */
+export const buildInsights = (result, { minSize = 20 } = {}) => {
+  const out = [];
+  const { kpis, stages, sources, users } = result;
+  if (!kpis.total) return out;
+
+  const leak = pct(stages.lost + stages.junk, kpis.total);
+  if (leak >= 30) {
+    out.push({
+      key: "leak",
+      icon: "TrendingDown",
+      tone: "#EF4444",
+      title: `${leak}% lost or junk`,
+      text: `${(stages.lost + stages.junk).toLocaleString("en-IN")} of ${kpis.total.toLocaleString("en-IN")} leads are out of play.`,
+    });
+  }
+
+  const bigSources = sources.filter((s) => s.total >= minSize && s.key !== "__none__");
+  const bestSource = [...bigSources].sort(
+    (a, b) => b.conversion - a.conversion || b.hotRate - a.hotRate,
+  )[0];
+  if (bestSource && (bestSource.conversion > 0 || bestSource.hotRate > 0)) {
+    out.push({
+      key: "bestSource",
+      icon: "Trophy",
+      tone: "#10B981",
+      title: `Best source: ${bestSource.label}`,
+      text: `${bestSource.conversion}% conversion, ${bestSource.hotRate}% hot or better.`,
+    });
+  }
+
+  const junkiest = [...bigSources].sort((a, b) => b.junkRate - a.junkRate)[0];
+  if (junkiest && junkiest.junkRate >= 20) {
+    out.push({
+      key: "junkSource",
+      icon: "Trash2",
+      tone: "#64748B",
+      title: `${junkiest.label} brings junk`,
+      text: `${junkiest.junkRate}% of its leads are invalid or duplicate.`,
+    });
+  }
+
+  const bigUsers = users.filter((u) => u.total >= minSize && u.key !== "__none__");
+  const topUser = [...bigUsers].sort(
+    (a, b) => b.conversion - a.conversion || b.hot - a.hot,
+  )[0];
+  if (topUser && (topUser.conversion > 0 || topUser.hot > 0)) {
+    out.push({
+      key: "topUser",
+      icon: "Sparkles",
+      tone: "#8B5CF6",
+      title: `Top performer: ${topUser.label}`,
+      text: `${topUser.hot} hot, ${topUser.conversion}% conversion on ${topUser.total} leads.`,
+    });
+  }
+
+  if (kpis.untouched > 0) {
+    out.push({
+      key: "untouched",
+      icon: "Hourglass",
+      tone: "#3B82F6",
+      title: `${kpis.untouched} never worked`,
+      text: "Still in New — nobody has called these yet.",
+    });
+  }
+
+  return out.slice(0, 4);
+};
+
+/**
  * Everything the panel draws, from one pass over the rows.
  */
 export const analyseLeads = (rows = []) => {

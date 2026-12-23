@@ -4,7 +4,12 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import Icon from "components/AppIcon";
 import { fetchLeadsForAnalysis, MAX_LEADS } from "./leadAnalysis.service";
-import { analyseLeads, STAGES, OTHER_STAGE } from "./leadAnalysis.utils";
+import {
+  analyseLeads,
+  buildInsights,
+  STAGES,
+  OTHER_STAGE,
+} from "./leadAnalysis.utils";
 
 /**
  * Lead Analysis — the drop-down panel on the Leads page.
@@ -15,11 +20,69 @@ import { analyseLeads, STAGES, OTHER_STAGE } from "./leadAnalysis.utils";
  */
 
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+const plural = (n, word) => `${fmt(n)} ${word}${Number(n) === 1 ? "" : "s"}`;
 const STAGE_LIST = [...STAGES, OTHER_STAGE];
+const STAGE_ICON = {
+  new: "Inbox",
+  trying: "PhoneOff",
+  working: "Hourglass",
+  hot: "Flame",
+  converted: "CheckCircle2",
+  lost: "TrendingDown",
+  junk: "Trash2",
+  other: "CircleDashed",
+};
 const SECTOR_COLORS = [
   "#6366F1", "#10B981", "#F59E0B", "#EC4899", "#06B6D4",
   "#8B5CF6", "#EF4444", "#84CC16", "#94A3B8",
 ];
+const AVATAR_COLORS = ["#6366F1", "#EC4899", "#F59E0B", "#10B981", "#06B6D4", "#8B5CF6", "#EF4444"];
+
+const sourceIcon = (label) => {
+  const s = String(label || "").toLowerCase();
+  if (s.includes("facebook") || s === "fb") return "Facebook";
+  if (s.includes("instagram")) return "Instagram";
+  if (s.includes("linkedin")) return "Linkedin";
+  if (s.includes("youtube")) return "Youtube";
+  if (s.includes("google")) return "Search";
+  if (s.includes("whatsapp")) return "MessageCircle";
+  if (s.includes("ivr") || s.includes("call") || s.includes("phone")) return "PhoneIncoming";
+  if (s.includes("web") || s.includes("site")) return "Globe";
+  if (s.includes("mail")) return "Mail";
+  if (s.includes("campaign")) return "Megaphone";
+  if (s.includes("refer") || s.includes("partner")) return "UserPlus";
+  if (s.includes("form")) return "FileText";
+  return "Link";
+};
+
+const initials = (name) =>
+  String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("") || "?";
+
+const colorFor = (key) => {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+};
+
+// Conversion colour: green when it is actually converting, amber when it is
+// barely moving, muted at zero.
+const convTone = (v) =>
+  v >= 2
+    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+    : v > 0
+      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+      : "bg-muted text-muted-foreground";
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
+};
+const stagger = { show: { transition: { staggerChildren: 0.06 } } };
 
 // --- Error boundary --------------------------------------------------------
 // Local, not the app-wide one: that one replaces the whole screen. Here a
@@ -51,35 +114,76 @@ class PanelBoundary extends React.Component {
   }
 }
 
-// --- Small pieces ------------------------------------------------------------
-const Card = ({ icon, title, subtitle, right, children }) => (
-  <section className="min-w-0 rounded-xl border border-border bg-background p-4">
-    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Icon name={icon} size={15} className="text-primary" />
-          {title}
-        </h3>
-        {subtitle && (
-          <p className="mt-0.5 text-[11.5px] text-muted-foreground">{subtitle}</p>
-        )}
+// --- Building blocks -----------------------------------------------------------
+const IconTile = ({ name, color, size = 16, box = "h-9 w-9" }) => (
+  <span
+    className={`flex ${box} shrink-0 items-center justify-center rounded-xl`}
+    style={{ backgroundColor: `${color}1f`, color }}
+  >
+    <Icon name={name} size={size} />
+  </span>
+);
+
+const Card = ({ icon, color = "var(--color-primary)", title, subtitle, right, children }) => (
+  <motion.section
+    variants={fadeUp}
+    className="min-w-0 rounded-2xl border border-border bg-background/70 p-4 shadow-sm sm:p-5"
+  >
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <IconTile name={icon} color={color} />
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
+          {subtitle && (
+            <p className="text-[12px] leading-snug text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
       </div>
       {right}
     </div>
     {children}
-  </section>
+  </motion.section>
 );
 
-const Kpi = ({ label, value, sub, tone }) => (
-  <div className="rounded-xl border border-border bg-background px-3.5 py-3">
-    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-      {label}
-    </p>
-    <p className="mt-1 text-xl font-bold tabular-nums" style={{ color: tone }}>
-      {value}
-    </p>
-    {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
-  </div>
+const Pill = ({ className = "", children, title }) => (
+  <span
+    title={title}
+    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${className}`}
+  >
+    {children}
+  </span>
+);
+
+const Kpi = ({ icon, label, value, sub, color, share }) => (
+  <motion.div
+    variants={fadeUp}
+    className="relative overflow-hidden rounded-2xl border border-border bg-background/70 p-4 shadow-sm"
+  >
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-60 blur-2xl"
+      style={{ backgroundColor: `${color}33` }}
+    />
+    <div className="relative flex items-center justify-between gap-2">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <IconTile name={icon} color={color} size={14} box="h-7 w-7" />
+    </div>
+    <p className="relative mt-2 text-2xl font-bold tabular-nums text-foreground">{value}</p>
+    {sub && <p className="relative mt-0.5 text-[11.5px] text-muted-foreground">{sub}</p>}
+    {share != null && (
+      <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ backgroundColor: color }}
+          initial={{ width: 0 }}
+          animate={{ width: `${Math.min(100, share)}%` }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+        />
+      </div>
+    )}
+  </motion.div>
 );
 
 const ShowMore = ({ shown, total, onToggle, expanded }) =>
@@ -87,36 +191,47 @@ const ShowMore = ({ shown, total, onToggle, expanded }) =>
     <button
       type="button"
       onClick={onToggle}
-      className="mt-2 text-[12px] font-medium text-primary hover:underline"
+      className="mt-3 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-primary transition-colors hover:bg-primary/10"
     >
       {expanded ? "Show less" : `Show all ${total}`}
+      <Icon name="ChevronDown" size={13} className={expanded ? "rotate-180" : ""} />
     </button>
   ) : null;
 
-/** One horizontal bar split into the seven stages. */
-const StageBar = ({ stages, total, widthPct = 100 }) => (
-  <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-    <div className="flex h-full" style={{ width: `${widthPct}%` }}>
+/** One bar split into stages, with hairline gaps so small slices stay visible. */
+const StageBar = ({ stages, total, widthPct = 100, height = "h-2.5" }) => (
+  <div className={`${height} w-full rounded-full bg-muted/70`}>
+    <motion.div
+      className="flex h-full gap-[2px]"
+      initial={{ width: 0 }}
+      animate={{ width: `${widthPct}%` }}
+      transition={{ duration: 0.6, ease: "easeOut" }}
+    >
       {STAGE_LIST.map((s) =>
         stages[s.key] ? (
           <div
             key={s.key}
-            title={`${s.label}: ${stages[s.key]}`}
+            title={`${s.label}: ${fmt(stages[s.key])}`}
+            className="h-full rounded-full first:rounded-l-full last:rounded-r-full"
             style={{
               width: `${(stages[s.key] / total) * 100}%`,
+              minWidth: 3,
               backgroundColor: s.color,
             }}
           />
         ) : null,
       )}
-    </div>
+    </motion.div>
   </div>
 );
 
 const StageLegend = () => (
-  <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1">
+  <div className="mb-4 flex flex-wrap gap-1.5">
     {STAGES.map((s) => (
-      <span key={s.key} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <span
+        key={s.key}
+        className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+      >
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
         {s.label}
       </span>
@@ -125,45 +240,84 @@ const StageLegend = () => (
 );
 
 // --- Sections ----------------------------------------------------------------
-const Funnel = ({ funnel, total }) => {
+const Insights = ({ items }) =>
+  items.length ? (
+    <motion.div variants={stagger} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((it) => (
+        <motion.div
+          key={it.key}
+          variants={fadeUp}
+          className="flex items-start gap-3 rounded-2xl border p-3.5"
+          style={{ borderColor: `${it.tone}40`, backgroundColor: `${it.tone}0d` }}
+        >
+          <IconTile name={it.icon} color={it.tone} size={15} box="h-8 w-8" />
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-foreground" title={it.title}>
+              {it.title}
+            </p>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">{it.text}</p>
+          </div>
+        </motion.div>
+      ))}
+    </motion.div>
+  ) : null;
+
+const Funnel = ({ funnel, stages, total }) => {
   const max = Math.max(1, ...funnel.map((s) => s.count));
   return (
     <Card
       icon="Layers"
+      color="#6366F1"
       title="Status funnel"
       subtitle="Every status folded into 7 stages — where are leads sitting?"
     >
-      <div className="space-y-2.5">
-        {funnel.map((s) => (
-          <div key={s.key} title={s.hint}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-[12.5px]">
-              <span className="flex items-center gap-2 font-medium text-foreground">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-                {s.label}
-              </span>
-              <span className="tabular-nums text-muted-foreground">
-                <strong className="text-foreground">{fmt(s.count)}</strong> · {s.share}%
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ backgroundColor: s.color }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(s.count / max) * 100}%` }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-              />
-            </div>
-            {s.breakdown.length > 1 && (
-              <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                {s.breakdown.map(([name, n]) => `${name} ${fmt(n)}`).join(" · ")}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-      {total === 0 && (
+      {total === 0 ? (
         <p className="text-sm text-muted-foreground">No leads match these filters.</p>
+      ) : (
+        <>
+          <StageBar stages={stages} total={total} height="h-3.5" />
+          <div className="mt-5 space-y-3.5">
+            {funnel.map((s) => (
+              <div key={s.key} title={s.hint} className="flex items-start gap-3">
+                <IconTile name={STAGE_ICON[s.key]} color={s.color} size={14} box="h-8 w-8" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-foreground">{s.label}</span>
+                    <span className="flex items-baseline gap-2">
+                      <span className="text-[13px] font-bold tabular-nums text-foreground">
+                        {fmt(s.count)}
+                      </span>
+                      <Pill className="bg-muted text-muted-foreground">{s.share}%</Pill>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted/70">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{
+                        background: `linear-gradient(90deg, ${s.color}b3, ${s.color})`,
+                      }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(s.count / max) * 100}%` }}
+                      transition={{ duration: 0.6, ease: "easeOut" }}
+                    />
+                  </div>
+                  {s.breakdown.length > 0 && (s.breakdown.length > 1 || s.key === "other") && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {s.breakdown.map(([name, n]) => (
+                        <span
+                          key={name}
+                          className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[10.5px] text-muted-foreground"
+                        >
+                          {name} <strong className="text-foreground">{fmt(n)}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </Card>
   );
@@ -177,22 +331,51 @@ const UsersSection = ({ users }) => {
   return (
     <Card
       icon="Users"
+      color="#EC4899"
       title="Leads by user"
       subtitle="How each person's leads are moving. Conversion leaves junk out."
     >
       <StageLegend />
       <div className="space-y-3">
-        {shown.map((u) => (
-          <div key={u.key}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-[12.5px]">
-              <span className="min-w-0 truncate font-medium text-foreground">{u.label}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {fmt(u.total)} leads · <span className="text-emerald-600 dark:text-emerald-400">{u.hot} hot</span>
-                {" · "}
-                <strong className="text-foreground">{u.conversion}%</strong> conv.
+        {shown.map((u, i) => (
+          <div
+            key={u.key}
+            className="rounded-xl p-2 transition-colors hover:bg-muted/50"
+          >
+            <div className="flex items-center gap-3">
+              <span className="w-4 shrink-0 text-center text-[11px] font-semibold tabular-nums text-muted-foreground">
+                {i + 1}
               </span>
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                style={{ backgroundColor: colorFor(u.key) }}
+              >
+                {initials(u.label)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">
+                    {u.label}
+                    <span className="ml-1.5 font-normal text-muted-foreground">
+                      {plural(u.total, "lead")}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Pill className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                      <Icon name="Flame" size={11} />
+                      {u.hot}
+                    </Pill>
+                    <Pill className={convTone(u.conversion)} title="Conversion">
+                      {u.conversion}%
+                    </Pill>
+                  </span>
+                </div>
+                <div className="mt-1.5">
+                  <StageBar stages={u.stages} total={u.total} widthPct={(u.total / max) * 100} />
+                </div>
+              </div>
             </div>
-            <StageBar stages={u.stages} total={u.total} widthPct={(u.total / max) * 100} />
           </div>
         ))}
       </div>
@@ -214,7 +397,7 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
   const max = Math.max(1, ...rows.map((r) => r.total));
 
   const tabs = (
-    <div className="flex rounded-lg border border-border p-0.5 text-[12px]">
+    <div className="flex rounded-xl bg-muted p-1 text-[12px]">
       {[
         ["source", "Source"],
         ["campaign", "Campaign"],
@@ -226,9 +409,9 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
             setTab(id);
             setExpanded(false);
           }}
-          className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+          className={`rounded-lg px-3 py-1 font-semibold transition-all ${
             tab === id
-              ? "bg-primary text-primary-foreground"
+              ? "bg-card text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -241,6 +424,7 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
   return (
     <Card
       icon="Megaphone"
+      color="#F59E0B"
       title="Where leads come from"
       subtitle="Volume vs quality — a big source with low conversion is a cost, not a win."
       right={tabs}
@@ -251,31 +435,47 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
         </p>
       ) : (
         <>
-          <div className="mb-1.5 grid grid-cols-[1fr_auto_auto] gap-3 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-            <span>{tab === "source" ? "Source" : "Campaign"}</span>
-            <span className="w-14 text-right">Hot+</span>
-            <span className="w-14 text-right">Conv.</span>
-          </div>
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {shown.map((r) => (
-              <div key={r.key}>
-                <div className="grid grid-cols-[1fr_auto_auto] items-baseline gap-3 text-[12.5px]">
-                  <span className="min-w-0 truncate text-foreground">
-                    <span className="font-medium">{r.label}</span>{" "}
-                    <span className="tabular-nums text-muted-foreground">· {fmt(r.total)}</span>
-                  </span>
-                  <span className="w-14 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {r.hotRate}%
-                  </span>
-                  <span className="w-14 text-right font-semibold tabular-nums text-foreground">
-                    {r.conversion}%
-                  </span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-indigo-500"
-                    style={{ width: `${(r.total / max) * 100}%` }}
-                  />
+              <div
+                key={r.key}
+                className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted/50"
+              >
+                <IconTile
+                  name={tab === "source" ? sourceIcon(r.label) : "Megaphone"}
+                  color="#6366F1"
+                  size={14}
+                  box="h-8 w-8"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="min-w-0 truncate text-[13px] font-semibold capitalize text-foreground">
+                      {r.label}
+                      <span className="ml-1.5 font-normal normal-case text-muted-foreground">
+                        {plural(r.total, "lead")}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Pill
+                        className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        title="Hot or converted"
+                      >
+                        <Icon name="Flame" size={11} />
+                        {r.hotRate}%
+                      </Pill>
+                      <Pill className={convTone(r.conversion)} title="Conversion">
+                        {r.conversion}% conv.
+                      </Pill>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted/70">
+                    <motion.div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-indigo-600"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(r.total / max) * 100}%` }}
+                      transition={{ duration: 0.6, ease: "easeOut" }}
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -286,8 +486,9 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
             expanded={expanded}
             onToggle={() => setExpanded((v) => !v)}
           />
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            Hot+ = hot or converted. Both rates leave junk leads out.
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <Icon name="Info" size={12} />
+            Flame = hot or converted. Both rates leave junk leads out.
           </p>
         </>
       )}
@@ -296,6 +497,7 @@ const SourceSection = ({ sources, campaigns, hasCampaign }) => {
 };
 
 const SectorSection = ({ sectors, total }) => {
+  const [active, setActive] = useState(null);
   const data = useMemo(() => {
     const top = sectors.slice(0, 8);
     const rest = sectors.slice(8);
@@ -305,30 +507,39 @@ const SectorSection = ({ sectors, total }) => {
     return out;
   }, [sectors]);
 
+  const focus = active != null ? data[active] : null;
+
   return (
-    <Card icon="Building2" title="Sector" subtitle="Which industries the leads are in">
+    <Card icon="Building2" color="#06B6D4" title="Sector" subtitle="Which industries the leads are in">
       {data.length === 0 ? (
         <p className="text-sm text-muted-foreground">No leads to show.</p>
       ) : (
-        <div className="flex flex-col items-center gap-4 sm:flex-row">
-          <div className="h-44 w-44 shrink-0">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          <div className="relative h-48 w-48 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius="58%"
-                  outerRadius="95%"
-                  paddingAngle={1.5}
+                  innerRadius="64%"
+                  outerRadius="98%"
+                  paddingAngle={2}
+                  cornerRadius={4}
                   stroke="none"
+                  onMouseEnter={(_, i) => setActive(i)}
+                  onMouseLeave={() => setActive(null)}
                 >
                   {data.map((d, i) => (
-                    <Cell key={d.name} fill={SECTOR_COLORS[i % SECTOR_COLORS.length]} />
+                    <Cell
+                      key={d.name}
+                      fill={SECTOR_COLORS[i % SECTOR_COLORS.length]}
+                      opacity={active == null || active === i ? 1 : 0.35}
+                    />
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v, name) => [`${fmt(v)} leads`, name]}
+                  formatter={(v, name) => [plural(v, "lead"), name]}
                   contentStyle={{
                     background: "var(--color-card)",
                     border: "1px solid var(--color-border)",
@@ -338,23 +549,44 @@ const SectorSection = ({ sectors, total }) => {
                 />
               </PieChart>
             </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-xl font-bold tabular-nums text-foreground">
+                {fmt(focus ? focus.value : total)}
+              </span>
+              <span className="max-w-[6.5rem] truncate text-[11px] text-muted-foreground">
+                {focus ? focus.name : "leads"}
+              </span>
+            </div>
           </div>
-          <ul className="w-full min-w-0 space-y-1.5">
-            {data.map((d, i) => (
-              <li key={d.name} className="flex items-center gap-2 text-[12.5px]">
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: SECTOR_COLORS[i % SECTOR_COLORS.length] }}
-                />
-                <span className="min-w-0 flex-1 truncate text-foreground">{d.name}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {fmt(d.value)} · {total ? Math.round((d.value / total) * 100) : 0}%
-                  {d.conversion != null && (
-                    <span className="ml-1.5 text-foreground">{d.conversion}% conv.</span>
-                  )}
-                </span>
-              </li>
-            ))}
+          <ul className="w-full min-w-0 space-y-1">
+            {data.map((d, i) => {
+              const color = SECTOR_COLORS[i % SECTOR_COLORS.length];
+              const share = total ? Math.round((d.value / total) * 100) : 0;
+              return (
+                <li
+                  key={d.name}
+                  onMouseEnter={() => setActive(i)}
+                  onMouseLeave={() => setActive(null)}
+                  className={`rounded-lg px-2 py-1.5 transition-colors ${
+                    active === i ? "bg-muted/70" : ""
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-[12.5px]">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
+                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">{d.name}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {fmt(d.value)} · {share}%
+                    </span>
+                    {d.conversion != null && (
+                      <Pill className={convTone(d.conversion)}>{d.conversion}%</Pill>
+                    )}
+                  </div>
+                  <div className="ml-[18px] mt-1 h-1 overflow-hidden rounded-full bg-muted/70">
+                    <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: color }} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -366,12 +598,17 @@ const Skeleton = () => (
   <div className="space-y-4">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="h-[74px] animate-pulse rounded-xl bg-muted" />
+        <div key={i} className="h-[112px] animate-pulse rounded-2xl bg-muted" />
+      ))}
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-2xl bg-muted" />
       ))}
     </div>
     <div className="grid gap-4 lg:grid-cols-2">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="h-56 animate-pulse rounded-xl bg-muted" />
+        <div key={i} className="h-64 animate-pulse rounded-2xl bg-muted" />
       ))}
     </div>
   </div>
@@ -387,91 +624,127 @@ const AnalysisBody = ({ filters, onClose }) => {
   });
 
   const result = useMemo(() => analyseLeads(data?.rows || []), [data]);
+  const insights = useMemo(() => buildInsights(result), [result]);
   const k = result.kpis;
   const activeFilters = Object.entries(filters || {}).filter(([, v]) =>
     Array.isArray(v) ? v.length > 0 : Boolean(v),
   ).length;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
-            <Icon name="ChartPie" size={18} className="text-primary" />
-            Lead Analysis
-          </h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-            {activeFilters
-              ? `Following the ${activeFilters} filter${activeFilters > 1 ? "s" : ""} applied on the Leads page.`
-              : "All leads you can see. Use the filters below to narrow it down."}
-          </p>
+    <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+      {/* Soft brand wash behind the header */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary/10 to-transparent"
+      />
+
+      <div className="relative p-4 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="linearbg-1 flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md">
+              <Icon name="ChartPie" size={20} />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-foreground sm:text-xl">Lead Analysis</h2>
+              <p className="text-[12.5px] text-muted-foreground">
+                {activeFilters
+                  ? `Following the ${activeFilters} filter${activeFilters > 1 ? "s" : ""} applied on the Leads page.`
+                  : "All leads you can see. Use the filters below to narrow it down."}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {data?.capped && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-[11.5px] font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 md:inline-flex">
+                <Icon name="Info" size={12} />
+                Newest {fmt(MAX_LEADS)} of {fmt(data.total)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              title="Refresh"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background/70 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            >
+              <Icon name="RefreshCw" size={15} className={isFetching ? "animate-spin" : ""} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              title="Close"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background/70 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Icon name="X" size={16} />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            title="Refresh"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            <Icon name="RefreshCw" size={15} className={isFetching ? "animate-spin" : ""} />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            title="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Icon name="X" size={16} />
-          </button>
-        </div>
+
+        {isLoading ? (
+          <Skeleton />
+        ) : isError ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            <Icon name="AlertTriangle" size={16} />
+            Could not load the analysis.
+            <button type="button" onClick={() => refetch()} className="font-semibold underline">
+              Try again
+            </button>
+          </div>
+        ) : (
+          <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-4">
+            {data?.capped && (
+              <motion.p
+                variants={fadeUp}
+                className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-200 md:hidden"
+              >
+                <Icon name="Info" size={14} />
+                Newest {fmt(MAX_LEADS)} of {fmt(data.total)} leads analysed.
+              </motion.p>
+            )}
+
+            <motion.div variants={stagger} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <Kpi
+                icon="Users"
+                label="Leads"
+                value={fmt(data?.capped ? data.total : k.total)}
+                sub={data?.capped ? `Newest ${fmt(k.total)} analysed` : "Matching your filters"}
+                color="#6366F1"
+              />
+              <Kpi icon="Flame" label="Hot" value={fmt(k.hot)} sub={`${k.hotShare}% of leads`} color="#10B981" share={k.hotShare} />
+              <Kpi
+                icon="CheckCircle2"
+                label="Converted"
+                value={fmt(k.converted)}
+                sub={`${k.conversion}% conversion`}
+                color="#15803D"
+                share={k.conversion}
+              />
+              <Kpi
+                icon="Inbox"
+                label="Not worked"
+                value={fmt(k.untouched)}
+                sub="Still New"
+                color="#3B82F6"
+                share={k.total ? (k.untouched / k.total) * 100 : 0}
+              />
+              <Kpi icon="Trash2" label="Junk" value={fmt(k.junk)} sub={`${k.junkShare}% bad data`} color="#64748B" share={k.junkShare} />
+            </motion.div>
+
+            <Insights items={insights} />
+
+            <motion.div variants={stagger} className="grid gap-4 lg:grid-cols-2">
+              <Funnel funnel={result.funnel} stages={result.stages} total={result.total} />
+              <UsersSection users={result.users} />
+              <SourceSection
+                sources={result.sources}
+                campaigns={result.campaigns}
+                hasCampaign={data?.hasCampaign}
+              />
+              <SectorSection sectors={result.sectors} total={result.total} />
+            </motion.div>
+          </motion.div>
+        )}
       </div>
-
-      {isLoading ? (
-        <Skeleton />
-      ) : isError ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <Icon name="AlertTriangle" size={16} />
-          Could not load the analysis.
-          <button type="button" onClick={() => refetch()} className="font-semibold underline">
-            Try again
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {data?.capped && (
-            <p className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-              <Icon name="Info" size={14} />
-              Showing the newest {fmt(MAX_LEADS)} of {fmt(data.total)} matching leads. Add a
-              date filter for exact numbers.
-            </p>
-          )}
-
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Kpi label="Leads" value={fmt(k.total)} tone="var(--color-foreground)" />
-            <Kpi label="Hot" value={fmt(k.hot)} sub={`${k.hotShare}% of leads`} tone="#10B981" />
-            <Kpi
-              label="Converted"
-              value={fmt(k.converted)}
-              sub={`${k.conversion}% conversion`}
-              tone="#15803D"
-            />
-            <Kpi label="Not worked" value={fmt(k.untouched)} sub="Still New" tone="#3B82F6" />
-            <Kpi label="Junk" value={fmt(k.junk)} sub={`${k.junkShare}% bad data`} tone="#64748B" />
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Funnel funnel={result.funnel} total={result.total} />
-            <UsersSection users={result.users} />
-            <SourceSection
-              sources={result.sources}
-              campaigns={result.campaigns}
-              hasCampaign={data?.hasCampaign}
-            />
-            <SectorSection sectors={result.sectors} total={result.total} />
-          </div>
-        </div>
-      )}
     </div>
   );
 };
