@@ -86,14 +86,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       items: [
         { label: "Accounts", path: "/accounts", icon: "Building2", entity: "Account" },
         { label: "Leads", path: "/leads", icon: "Target", entity: "Lead" },
-        // Calling List is hidden from the menu for now — the page itself
-        // still works at /calling-list. To bring it back, uncomment this.
-        // {
-        //   label: "Calling List",
-        //   path: "/calling-list",
-        //   icon: "PhoneCall",
-        //   entity: "Lead",
-        // },
+        {
+          label: "Calling List",
+          path: "/calling-list",
+          icon: "PhoneCall",
+          entity: "Lead",
+        },
         { label: "Contacts", path: "/contacts", icon: "Contact", entity: "Contact" },
         { label: "Pipeline", path: "/pipeline", icon: "Filter" },
         { label: "Task", path: "/tasks", icon: "ListChecks", entity: "Task" },
