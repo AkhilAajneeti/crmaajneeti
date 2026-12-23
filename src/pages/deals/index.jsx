@@ -30,10 +30,28 @@ import { canCreate, canDelete, canEdit, canGlobal } from "utils/permissions";
 import { FestiveRule } from "../../components/FestiveOrnament";
 
 // Lead Analysis is loaded only when first opened, so the Leads page itself
-// downloads nothing extra. If its chunk fails to load, it renders nothing
-// rather than taking the page down.
+// downloads nothing extra. If its file fails to load (an old tab after a
+// deploy, a stale dev server), it says so and offers a reload — it must never
+// fail silently, and never take the Leads page down with it.
+const LeadAnalysisLoadFailed = () => (
+  <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+    <Icon name="AlertTriangle" size={16} />
+    Lead Analysis could not load. The app was probably updated since this page
+    was opened.
+    <button
+      type="button"
+      onClick={() => window.location.reload()}
+      className="font-semibold underline"
+    >
+      Reload page
+    </button>
+  </div>
+);
 const LeadAnalysisPanel = React.lazy(() =>
-  import("./analysis/LeadAnalysisPanel").catch(() => ({ default: () => null }))
+  import("./analysis/LeadAnalysisPanel").catch((err) => {
+    console.error("Lead Analysis failed to load:", err);
+    return { default: LeadAnalysisLoadFailed };
+  })
 );
 
 // List view-state (filters/page/limit/sort) is persisted per browser-tab session
