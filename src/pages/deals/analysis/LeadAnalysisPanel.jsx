@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
@@ -7,6 +8,7 @@ import { fetchLeadsForAnalysis, MAX_LEADS } from "./leadAnalysis.service";
 import {
   analyseLeads,
   buildInsights,
+  stageOf,
   STAGES,
   OTHER_STAGE,
 } from "./leadAnalysis.utils";
@@ -199,7 +201,7 @@ const ShowMore = ({ shown, total, onToggle, expanded }) =>
   ) : null;
 
 /** One bar split into stages, with hairline gaps so small slices stay visible. */
-const StageBar = ({ stages, total, widthPct = 100, height = "h-2.5" }) => (
+const StageBar = ({ stages, total, widthPct = 100, height = "h-2.5", titles = true }) => (
   <div className={`${height} w-full rounded-full bg-muted/70`}>
     <motion.div
       className="flex h-full gap-[2px]"
@@ -211,7 +213,7 @@ const StageBar = ({ stages, total, widthPct = 100, height = "h-2.5" }) => (
         stages[s.key] ? (
           <div
             key={s.key}
-            title={`${s.label}: ${fmt(stages[s.key])}`}
+            title={titles ? `${s.label}: ${fmt(stages[s.key])}` : undefined}
             className="h-full rounded-full first:rounded-l-full last:rounded-r-full"
             style={{
               width: `${(stages[s.key] / total) * 100}%`,
@@ -323,10 +325,126 @@ const Funnel = ({ funnel, stages, total }) => {
   );
 };
 
+/**
+ * The per-user breakdown shown on hover: every stage, and under each stage the
+ * exact statuses that make it up.
+ *
+ * Rendered in a portal with fixed positioning — the user list scrolls, and
+ * anything positioned inside a scroll box gets clipped by it. It opens below
+ * the row and flips above when there is no room.
+ */
+const UserHoverCard = ({ user, anchor }) => {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+
+  useLayoutEffect(() => {
+    if (!ref.current || !anchor) return;
+    const { width, height } = ref.current.getBoundingClientRect();
+    const gap = 8;
+    const margin = 12;
+    let left = anchor.left + 44;
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+    let top = anchor.bottom + gap;
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, anchor.top - height - gap);
+    }
+    setPos({ left, top });
+  }, [anchor, user]);
+
+  const byStage = STAGE_LIST.map((s) => ({
+    ...s,
+    count: user.stages[s.key] || 0,
+    statuses: user.statuses.filter(([name]) => stageOf(name).key === s.key),
+  })).filter((s) => s.key !== "other" || s.count > 0);
+
+  return createPortal(
+    <motion.div
+      ref={ref}
+      role="tooltip"
+      initial={{ opacity: 0, y: 4, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.14 }}
+      className="pointer-events-none fixed z-[1000] w-[290px] rounded-2xl border border-border bg-card p-4 shadow-2xl"
+      style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
+            style={{ backgroundColor: colorFor(user.key) }}
+          >
+            {initials(user.label)}
+          </span>
+          <span className="truncate text-[14px] font-semibold text-foreground">{user.label}</span>
+        </div>
+        <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-primary">
+          {plural(user.total, "lead")}
+        </span>
+      </div>
+
+      <div className="space-y-1.5">
+        {byStage.map((s) => (
+          <div key={s.key}>
+            <div className="flex items-center justify-between gap-2 text-[13px]">
+              <span className="flex items-center gap-2 text-foreground">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                {s.label}
+              </span>
+              <span className={`font-bold tabular-nums ${s.count ? "text-foreground" : "text-muted-foreground"}`}>
+                {fmt(s.count)}
+              </span>
+            </div>
+            {s.statuses.length > 0 && (s.statuses.length > 1 || s.statuses[0][0] !== s.label) && (
+              <div className="ml-[5px] mt-1 space-y-0.5 border-l border-border pl-3.5">
+                {s.statuses.map(([name, n]) => (
+                  <div key={name} className="flex justify-between gap-2 text-[11.5px] text-muted-foreground">
+                    <span className="truncate">{name}</span>
+                    <span className="tabular-nums">{fmt(n)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-[11.5px]">
+        <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+          <Icon name="Flame" size={12} />
+          {fmt(user.hot)} hot
+        </span>
+        <span className="text-muted-foreground">
+          Conversion <strong className="text-foreground">{user.conversion}%</strong>
+        </span>
+      </div>
+    </motion.div>,
+    document.body,
+  );
+};
+
 const UsersSection = ({ users }) => {
-  const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? users : users.slice(0, 8);
   const max = Math.max(1, ...users.map((u) => u.total));
+  // Every user is listed; past ~8 rows the list scrolls inside the card so a
+  // big team does not stretch the panel (and the card beside it) down.
+  const scrolls = users.length > 8;
+  const [hover, setHover] = useState(null); // { user, anchor }
+
+  const show = (user, el) => {
+    const r = el.getBoundingClientRect();
+    setHover({ user, anchor: { left: r.left, top: r.top, bottom: r.bottom } });
+  };
+  const hide = () => setHover(null);
+
+  // A fixed card would stay put while the row it describes scrolls away.
+  useEffect(() => {
+    if (!hover) return undefined;
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [hover]);
 
   return (
     <Card
@@ -334,13 +452,29 @@ const UsersSection = ({ users }) => {
       color="#EC4899"
       title="Leads by user"
       subtitle="How each person's leads are moving. Conversion leaves junk out."
+      right={
+        <Pill className="bg-muted text-muted-foreground">{plural(users.length, "user")}</Pill>
+      }
     >
       <StageLegend />
-      <div className="space-y-3">
-        {shown.map((u, i) => (
+      <div
+        className={
+          scrolls
+            ? "-mr-2 max-h-[560px] space-y-3 overflow-y-auto overscroll-contain pr-2"
+            : "space-y-3"
+        }
+      >
+        {users.map((u, i) => (
           <div
             key={u.key}
-            className="rounded-xl p-2 transition-colors hover:bg-muted/50"
+            tabIndex={0}
+            onMouseEnter={(e) => show(u, e.currentTarget)}
+            onMouseLeave={hide}
+            onFocus={(e) => show(u, e.currentTarget)}
+            onBlur={hide}
+            className={`cursor-default rounded-xl p-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-primary/40 ${
+              hover?.user.key === u.key ? "bg-muted/50" : ""
+            }`}
           >
             <div className="flex items-center gap-3">
               <span className="w-4 shrink-0 text-center text-[11px] font-semibold tabular-nums text-muted-foreground">
@@ -372,19 +506,25 @@ const UsersSection = ({ users }) => {
                   </span>
                 </div>
                 <div className="mt-1.5">
-                  <StageBar stages={u.stages} total={u.total} widthPct={(u.total / max) * 100} />
+                  <StageBar
+                    stages={u.stages}
+                    total={u.total}
+                    widthPct={(u.total / max) * 100}
+                    titles={false}
+                  />
                 </div>
               </div>
             </div>
           </div>
         ))}
       </div>
-      <ShowMore
-        shown={8}
-        total={users.length}
-        expanded={expanded}
-        onToggle={() => setExpanded((v) => !v)}
-      />
+      {scrolls && (
+        <p className="mt-2 flex items-center justify-center gap-1 border-t border-border pt-2 text-[11px] text-muted-foreground">
+          <Icon name="ChevronDown" size={12} />
+          Scroll to see all {users.length} users
+        </p>
+      )}
+      {hover && <UserHoverCard user={hover.user} anchor={hover.anchor} />}
     </Card>
   );
 };

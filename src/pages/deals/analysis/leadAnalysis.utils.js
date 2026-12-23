@@ -110,16 +110,26 @@ const groupBy = (rows, keyOf, labelOf) => {
     for (const rawKey of keys) {
       const key = rawKey || "__none__";
       if (!map.has(key)) {
-        map.set(key, { key, label: labelOf(lead, rawKey), total: 0, stages: emptyStages() });
+        map.set(key, {
+          key,
+          label: labelOf(lead, rawKey),
+          total: 0,
+          stages: emptyStages(),
+          statusCounts: new Map(),
+        });
       }
       const g = map.get(key);
       g.total += 1;
       g.stages[stageOf(lead.status).key] += 1;
+      const name = lead.status || "No status";
+      g.statusCounts.set(name, (g.statusCounts.get(name) || 0) + 1);
     }
   }
   return [...map.values()]
-    .map((g) => ({
+    .map(({ statusCounts, ...g }) => ({
       ...g,
+      // Raw statuses for this group, biggest first: [[name, count], ...]
+      statuses: [...statusCounts.entries()].sort((a, b) => b[1] - a[1]),
       hot: g.stages.hot,
       converted: g.stages.converted,
       hotRate: pct(g.stages.hot + g.stages.converted, g.total - g.stages.junk),
