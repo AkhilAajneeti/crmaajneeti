@@ -1913,7 +1913,7 @@ Let me know when you're available so that we can discuss this in more detail.
                               </div>
 
                               {/* MESSAGE */}
-                              <p className="text-sm text-muted-foreground mt-1">
+                              <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line break-words">
                                 {getActivityMessage(activity)}
                               </p>
 
