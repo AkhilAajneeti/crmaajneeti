@@ -28,7 +28,6 @@ import {
   fetchAttemptState,
   fetchCallableLeads,
   fetchMyActivityToday,
-  logCall,
   saveDisposition,
 } from "./services/callingList.service";
 
@@ -333,41 +332,33 @@ const CallingList = () => {
       bumpActivity({ dialled: 1, connected: outcome === "connected" ? 1 : 0 });
       markHandled(lead);
 
-      // The note goes to the lead's stream as a Post — the same call, same
-      // payload as Quick Note on the Leads page — so it appears in the lead's
-      // Feedback tab next to every other note, and the history only ever
-      // grows. The first line says it came from a call, and how it went.
-      if (streamText) {
-        const outcomeLabel = outcome === "connected" ? "Connected" : "No answer";
-        createLeadActivity({
-          post: `Call · ${outcomeLabel} · ${status}\n${streamText}`,
-          parentId: lead.id,
-          parentType: "Lead",
-          type: "Post",
-          isInternal: false,
-          attachmentsIds: [],
-        })
-          .then(() => {
-            queryClient.invalidateQueries({ queryKey: ["lead-stream", lead.id] });
-            queryClient.invalidateQueries({ queryKey: ["calling-notes", lead.id] });
-          })
-          .catch(() =>
-            // The Call row below still keeps the text, so the note is not lost
-            // — but the caller should know it is not on the lead's timeline.
-            toast.error("Call saved, but the note could not be added to the lead's history."),
-          );
-      }
-
-      // The Call row is what every count on this screen reads, so the counts
-      // refresh only once it exists.
-      logCall({
-        leadId: lead.id,
-        leadName: lead.name,
-        outcome,
-        note: streamText,
-        userId: user?.id,
+      // Every call is written to the lead's stream as a Post — the same call,
+      // same payload as Quick Note on the Leads page. The first line is the
+      // record ("Call · No answer · Call Not Picked"); the note, if any,
+      // follows. It shows in the lead's Feedback tab, and it is what the
+      // counters, the Team view and the attempt ladder count — this CRM does
+      // not use EspoCRM Call records, so the stream is the call log.
+      const outcomeLabel = outcome === "connected" ? "Connected" : "No answer";
+      const savedLead = lead;
+      createLeadActivity({
+        post: `Call · ${outcomeLabel} · ${status}${streamText ? `\n${streamText}` : ""}`,
+        parentId: savedLead.id,
+        parentType: "Lead",
+        type: "Post",
+        isInternal: false,
+        attachmentsIds: [],
       })
-        .catch(() => {})
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ["lead-stream", savedLead.id] });
+          queryClient.invalidateQueries({ queryKey: ["calling-notes", savedLead.id] });
+        })
+        .catch(() =>
+          toast.error(
+            `${savedLead.name || "This lead"} was updated, but the call could not be added to its history — it will not show in today's counts.`,
+          ),
+        )
+        // Counts are re-read only once the post exists, or the refetch would
+        // miss it and undo the optimistic +1.
         .finally(refreshAfterCall);
 
       if (closing) toast.success(`${lead.name || "Lead"} closed — not reachable.`);
@@ -408,7 +399,8 @@ const CallingList = () => {
         toast.error(
           `Skip of ${skipped.name || "this lead"} could not be added to the lead's history. Check your connection and skip it again if it comes back.`,
         ),
-      );
+      )
+      .finally(refreshAfterCall);
 
     bumpActivity({ skipped: 1 });
     markHandled(skipped);
@@ -481,7 +473,7 @@ const CallingList = () => {
   return (
     <Shell {...shellProps}>
       <div
-        className={`grid gap-4 xl:gap-6 ${
+        className={`grid grid-cols-1 gap-4 xl:gap-6 ${
           view === "call" ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""
         }`}
       >
@@ -726,7 +718,10 @@ const CallingList = () => {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {/* grid-cols-1 = minmax(0,1fr): without it the single mobile
+                  column grows to its widest content (a long link in a note)
+                  and the whole card runs off the screen. */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={lead.id}

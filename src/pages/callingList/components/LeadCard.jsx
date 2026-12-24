@@ -203,11 +203,11 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
 
         {/* The number gets its own row at a tappable size — this is the one
             thing on the card the caller must be able to hit without looking. */}
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <a
             href={phone ? `tel:${phone}` : undefined}
             aria-disabled={!phone}
-            className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-primary-foreground transition-transform active:scale-[0.98] ${
+            className={`inline-flex h-12 min-w-0 flex-1 basis-full items-center sm:basis-0 justify-center gap-2 rounded-xl text-[15px] font-semibold text-primary-foreground transition-transform active:scale-[0.98] ${
               phone
                 ? "bg-primary hover:brightness-110"
                 : "pointer-events-none bg-muted text-muted-foreground"
@@ -227,7 +227,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                 rel="noopener noreferrer"
                 aria-label="Message on WhatsApp"
                 title="Message on WhatsApp"
-                className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-emerald-600 transition-colors hover:bg-muted dark:text-emerald-400 ${
+                className={`relative flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border text-emerald-600 transition-colors hover:bg-muted dark:text-emerald-400 ${
                   nudgeWhatsApp
                     ? "border-emerald-500/60 bg-emerald-500/10"
                     : "border-border"
@@ -247,7 +247,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                 onClick={copyNumber}
                 aria-label="Copy number"
                 title="Copy number"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <Icon name={copied ? "Check" : "Copy"} size={17} />
               </button>
@@ -259,7 +259,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
             onClick={onOpenFull}
             aria-label="Open full lead"
             title="Open full lead"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Icon name="ExternalLink" size={17} />
           </button>
@@ -350,7 +350,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                     style={{ backgroundColor: tone }}
                   />
                   <div className="min-w-0">
-                    <p className="line-clamp-4 whitespace-pre-line break-words text-[13px] leading-snug text-foreground">
+                    <p className="line-clamp-4 whitespace-pre-line text-[13px] leading-snug text-foreground [overflow-wrap:anywhere]">
                       {n.text}
                     </p>
                     <p className="mt-0.5 text-[10.5px] text-muted-foreground">
@@ -370,7 +370,7 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                     className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tone }}
                   />
-                  <p className="line-clamp-3 text-[13px] leading-snug text-foreground">
+                  <p className="line-clamp-3 min-w-0 text-[13px] leading-snug text-foreground [overflow-wrap:anywhere]">
                     {lead.description}
                   </p>
                 </li>

@@ -47,7 +47,7 @@ const SELECT_SAFE = SELECT_FIELDS.filter((f) => !OPTIONAL_FIELDS.includes(f)).jo
 
 const PAGE_SIZE = 200;
 const MAX_PAGES = 5; // 1000 open leads is far beyond a day's calling
-const CALL_MAX_PAGES = 10; // 2000 Call rows — see fetchCalls
+const CALL_MAX_PAGES = 10; // 2000 call posts — see fetchCalls
 
 const authHeaders = () => ({
   "Content-Type": "application/json",
@@ -234,33 +234,82 @@ export const logCall = async ({ leadId, leadName, outcome, note, userId }) => {
 };
 
 // --- Reading calls back -------------------------------------------------------
-const CALL_SELECT = "id,name,status,dateStart,parentId,assignedUserId,assignedUserName,description";
+// --- The call log, read from the lead stream ---------------------------------
+/**
+ * Calls are not recorded as EspoCRM Call records in this CRM — those are not
+ * used here. Every save and skip on this screen instead writes a Post to the
+ * lead's stream whose first line is the record:
+ *
+ *   Call · Connected · Interested        (+ the note on the next line)
+ *   Call · No answer · Call Not Picked
+ *   Call · Skipped · Wrong number        (+ the "Other" text, if any)
+ *
+ * This reads those posts back and turns each into the same row shape the
+ * counters, the Team view and the attempt ladder already understand, so none
+ * of them had to change.
+ */
+const CALL_POST_PREFIX = "Call · ";
+const CALL_POST_LINE = /^Call · (Connected|No answer|Skipped) · (.*)$/;
+const POST_SELECT = "id,post,createdAt,createdById,createdByName,parentId,parentType,type";
+
+/** One stream post → a call-log row, or null if it is not a call post. */
+export const callRowFromPost = (note) => {
+  const text = String(note?.post || "");
+  const [first, ...rest] = text.split("\n");
+  const m = CALL_POST_LINE.exec(first.trim());
+  if (!m) return null;
+
+  const [, label, detail] = m;
+  const body = rest.join(" ").trim();
+  const skipped = label === "Skipped";
+
+  return {
+    id: note.id,
+    name: `${label} — Lead`,
+    status: label === "Connected" ? "Held" : "Not Held",
+    dateStart: note.createdAt,
+    parentId: note.parentId,
+    assignedUserId: note.createdById,
+    assignedUserName: note.createdByName,
+    // Skips keep the "Skipped: reason — note" form skipReasonOf() parses.
+    description: skipped ? `Skipped: ${detail}${body ? ` — ${body}` : ""}` : body,
+  };
+};
 
 /**
- * Finished calls on leads: Held or Not Held, newest first.
- *
- * Capped at 2000 rows. For one caller that is weeks of work; for a whole
- * team over a month it may not be, and `truncated` says so rather than
- * letting a short count pass as a complete one. A `cCallAttempts` column on
- * the Lead is the real fix for the attempt half of this.
+ * Call-log rows on leads, newest first, optionally for one caller and since a
+ * moment. Capped at 2000 posts; `truncated` says when that cut anything off.
  */
 export const fetchCalls = async ({ assignedUserId = null, since = null } = {}) => {
-  const clauses = [
+  const base = [
+    { type: "equals", attribute: "type", value: "Post" },
     { type: "equals", attribute: "parentType", value: "Lead" },
-    { type: "in", attribute: "status", value: ["Held", "Not Held"] },
   ];
   if (assignedUserId) {
-    clauses.push({ type: "equals", attribute: "assignedUserId", value: assignedUserId });
+    base.push({ type: "equals", attribute: "createdById", value: assignedUserId });
   }
   if (since) {
-    clauses.push({ type: "greaterThanOrEquals", attribute: "dateStart", value: toEspoUtc(since) });
+    base.push({ type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(since) });
+  }
+  const prefix = { type: "like", attribute: "post", value: `${CALL_POST_PREFIX}%` };
+  const query = (clauses) =>
+    `orderBy=createdAt&order=desc&select=${encodeURIComponent(POST_SELECT)}&` + where(clauses);
+
+  let result;
+  try {
+    // Ask the server for call posts only…
+    result = await fetchAllPages("Note", query([...base, prefix]), CALL_MAX_PAGES);
+  } catch (err) {
+    // …and if it will not filter on the post text, take every post in range
+    // and keep the call posts here instead.
+    if (err?.status !== 400) throw err;
+    result = await fetchAllPages("Note", query(base), CALL_MAX_PAGES);
   }
 
-  const query =
-    `orderBy=dateStart&order=desc&select=${encodeURIComponent(CALL_SELECT)}&` +
-    where(clauses);
-
-  return fetchAllPages("Call", query, CALL_MAX_PAGES);
+  return {
+    rows: result.rows.map(callRowFromPost).filter(Boolean),
+    truncated: result.truncated,
+  };
 };
 
 /**
@@ -297,7 +346,8 @@ export const summariseAttempts = (rows = []) => {
 };
 
 /**
- * Attempt state for the queue. The ladder spans 21 days, so 30 days of calls
+ * Attempt state for the queue. The ladder spans 21 days, so 30 days of call
+ * posts
  * is all it can ever need. Failure is swallowed: a missing count costs one
  * number on a card, a thrown error would cost the caller their queue.
  */
