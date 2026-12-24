@@ -31,6 +31,7 @@ import { canCreate, canDelete, canEdit, canGlobal } from "utils/permissions";
 import { FestiveRule } from "../../components/FestiveOrnament";
 
 import LeadInsightsStrip from "./analysis/LeadInsightsStrip";
+import RefreshLeadsButton, { UpdatedAgo } from "./components/RefreshLeadsButton";
 
 // Lead Analysis is loaded only when first opened, so the Leads page itself
 // downloads nothing extra. If its file fails to load (an old tab after a
@@ -177,7 +178,7 @@ const DealsPage = () => {
     );
   }, [filters, page, limit, sortConfig]);
 
-  const { data: leadsData, isLoading } = useNewLeads({ limit, page, filters, sort: sortConfig });
+  const { data: leadsData, isLoading, dataUpdatedAt } = useNewLeads({ limit, page, filters, sort: sortConfig });
   const createLeadMutation = useMutation({
     mutationFn: createLead,
     onSuccess: () => {
@@ -495,37 +496,40 @@ const DealsPage = () => {
                 </h1>
                 <p className="text-muted-foreground mt-1">
                   Track and manage your sales opportunities
+                  {dataUpdatedAt > 0 && (
+                    <UpdatedAgo
+                      at={dataUpdatedAt}
+                      className="ml-2 whitespace-nowrap text-[12px] text-muted-foreground/80 before:mr-2 before:content-['·']"
+                    />
+                  )}
                 </p>
               </div>
-              <div className="flex items-center justify-end space-x-3">
-                <Button
-                  variant="outline"
-                  onClick={toggleAnalysis}
-                  aria-expanded={analysisOpen}
-                >
-                  <Icon name="ChartPie" size={16} className="mr-2" />
-                  <span className="hidden sm:inline">Lead&nbsp;</span>Analysis
-                  <Icon
-                    name="ChevronDown"
-                    size={15}
-                    className={`ml-1.5 transition-transform duration-300 ${
-                      analysisOpen ? "rotate-180" : ""
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:justify-end">
+                {/* One toolbar for "look at the data": refresh it, analyse it.
+                    Joined so they read as a pair, next to the one primary
+                    action. "Export All" was removed — it exported only the
+                    current page; "Export Selected" in Actions covers export. */}
+                <div className="flex h-10 items-stretch overflow-hidden rounded-md border border-input bg-background shadow-sm">
+                  <RefreshLeadsButton bare />
+                  <button
+                    type="button"
+                    onClick={toggleAnalysis}
+                    aria-expanded={analysisOpen}
+                    className={`inline-flex items-center px-4 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground ${
+                      analysisOpen ? "bg-accent/60 text-accent-foreground" : "text-foreground"
                     }`}
-                  />
-                </Button>
-
-                {canExportLead && (
-                  <Button
-                    className="linearbg-1 text-white hover:text-white"
-                    variant="outline"
-                    onClick={() =>
-                      exportLeadsToCSV(leads, "all_leads")
-                    }
                   >
-                    <Icon name="Download" size={16} className="mr-2" />
-                    Export All
-                  </Button>
-                )}
+                    <Icon name="ChartPie" size={16} className="mr-2" />
+                    <span className="hidden sm:inline">Lead&nbsp;</span>Analysis
+                    <Icon
+                      name="ChevronDown"
+                      size={15}
+                      className={`ml-1.5 transition-transform duration-300 ${
+                        analysisOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
 
                 {canCreateLead && (
                   <Button

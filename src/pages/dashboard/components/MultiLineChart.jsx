@@ -104,7 +104,7 @@ const MultiLineChart = ({ leads = [] }) => {
           const [facebook, ivr, website] = await Promise.all([
             fetchLeadsCount([
               { type: "between", attribute: "createdAt", value: [start.toISOString(), end.toISOString()] },
-              { type: "in", attribute: "source", value: ["Facebook"] },
+              { type: "in", attribute: "source", value: ["facebook"] },
             ]),
             fetchLeadsCount([
               { type: "between", attribute: "createdAt", value: [start.toISOString(), end.toISOString()] },
@@ -167,7 +167,7 @@ const MultiLineChart = ({ leads = [] }) => {
                 attribute: "createdAt",
                 value: [start.toISOString(), end.toISOString()],
               },
-              { type: "in", attribute: "source", value: ["Facebook"] },
+              { type: "in", attribute: "source", value: ["facebook"] },
             ]),
             fetchLeadsCount([
               {
@@ -230,7 +230,7 @@ const MultiLineChart = ({ leads = [] }) => {
                 attribute: "createdAt",
                 value: [d.start.toISOString(), d.end.toISOString()],
               },
-              { type: "in", attribute: "source", value: ["Facebook"] },
+              { type: "in", attribute: "source", value: ["facebook"] },
             ]),
             fetchLeadsCount([
               {

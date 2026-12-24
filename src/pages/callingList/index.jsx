@@ -95,6 +95,30 @@ const chime = () => {
  * would be a new component type each render, and React would remount the
  * whole tree on every keystroke — costing the note field its focus.
  */
+/**
+ * "This section is in testing" notice — temporary, shown to everyone on every
+ * visit while Calling List is checked against real use. Remove this component
+ * and its <BetaNotice /> line (and the Beta badge by the title) once testing
+ * is done.
+ */
+const BetaNotice = () => (
+  <div
+    role="status"
+    className="flex items-start gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100 sm:items-center"
+  >
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300">
+      <Icon name="FlaskConical" size={18} />
+    </span>
+    <div className="min-w-0 flex-1 text-[13px] leading-relaxed">
+      <p className="font-semibold">This section is currently in testing</p>
+      <p className="text-amber-800/90 dark:text-amber-100/80">
+        Lead counts, data, and display order may occasionally vary. We are
+        actively working to improve accuracy and ensure a seamless experience.
+      </p>
+    </div>
+  </div>
+);
+
 const Shell = ({ isSidebarOpen, onToggleSidebar, onCloseSidebar, children }) => (
   <div className="min-h-screen bg-background">
     <Header onMenuToggle={onToggleSidebar} isSidebarOpen={isSidebarOpen} />
@@ -467,7 +491,7 @@ const CallingList = () => {
     view === "team"
       ? "Team view · today, this week, this month"
       : view === "cleanup"
-        ? `Cleanup drive · ${backlog.length} leads past ${DEFAULTS.backlogCutoffDays} days`
+        ? `Cleanup drive · open leads older than ${DEFAULTS.backlogCutoffDays} days`
         : `Leads served in priority order · ${remaining} lead${remaining === 1 ? "" : "s"} due now`;
 
   return (
@@ -478,6 +502,8 @@ const CallingList = () => {
         }`}
       >
         <div className="min-w-0 space-y-4">
+          <BetaNotice />
+
           {/* --- Header strip --- */}
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -489,8 +515,14 @@ const CallingList = () => {
                   <Icon name="PhoneCall" size={20} />
                 </span>
                 <div className="min-w-0">
-                  <h1 className="text-xl font-bold leading-tight text-foreground sm:text-2xl">
+                  <h1 className="flex items-center gap-2 text-xl font-bold leading-tight text-foreground sm:text-2xl">
                     Calling List
+                    <span
+                      title="This section is currently in testing"
+                      className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300"
+                    >
+                      Beta
+                    </span>
                   </h1>
                   <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
                     {subtitle}
@@ -610,7 +642,7 @@ const CallingList = () => {
           {view === "team" ? (
             <TeamQueueView leads={enriched} onOpenLead={openLead} />
           ) : view === "cleanup" ? (
-            <CleanupDrive backlog={backlog} onOpenLead={openLead} />
+            <CleanupDrive onOpenLead={openLead} />
           ) : !started ? (
             <div className="rounded-2xl border border-border bg-card p-8 text-center sm:p-12">
               <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">

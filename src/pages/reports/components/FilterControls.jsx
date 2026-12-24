@@ -107,7 +107,7 @@ const FilterControls = ({
     { value: "Web Site", label: "Web Site" },
     { value: "Campaign", label: "Campaign" },
     { value: "Other", label: "Other" },
-    { value: "Facebook", label: "Facebook" }, // ✅ added
+    { value: "facebook", label: "Facebook" }, // stored value is lowercase in EspoCRM
     { value: "IVR", label: "IVR" }            // ✅ added
   ];
   // Status

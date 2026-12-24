@@ -147,6 +147,71 @@ export const fetchCallableLeads = async (assignedUserId = null) => {
   }
 };
 
+// --- Cleanup drive -------------------------------------------------------------
+const CLOSED_FOR_QUEUE = ["Converted", "Dead", "Duplicate", "Invalid", "Not interested", "Z Old Leads"];
+export const CLEANUP_PAGE = 50;
+
+/**
+ * One page of open leads created between `fromDays` and `toDays` ago — a
+ * Cleanup drive window such as 90–180 days.
+ *
+ * Deliberately small and on demand: one request of CLEANUP_PAGE leads, the
+ * window, owner and search all applied by the SERVER. The drive used to be
+ * carved out of the queue's full download, which both missed older leads
+ * (that download stops at 1000) and loaded everything to show fifty.
+ *
+ * Returns { list, total } — total is the size of the whole window.
+ */
+export const fetchCleanupPage = async ({
+  fromDays,
+  toDays,
+  ownerId = null,
+  search = "",
+  offset = 0,
+}) => {
+  const now = Date.now();
+  const clauses = [
+    { type: "notIn", attribute: "status", value: CLOSED_FOR_QUEUE },
+    { type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(new Date(now - toDays * 86400000)) },
+    { type: "lessThan", attribute: "createdAt", value: toEspoUtc(new Date(now - fromDays * 86400000)) },
+  ];
+  if (ownerId) clauses.push({ type: "equals", attribute: "assignedUserId", value: ownerId });
+
+  const q = String(search || "").trim();
+  if (q) {
+    // Digits search the phone number, anything else the name.
+    const digits = q.replace(/[^\d]/g, "");
+    clauses.push(
+      digits.length >= 4 && digits.length === q.replace(/[\s+-]/g, "").length
+        ? { type: "like", attribute: "phoneNumber", value: `%${digits}%` }
+        : { type: "like", attribute: "name", value: `%${q}%` },
+    );
+  }
+
+  const get = async (select) => {
+    const res = await fetch(
+      `${API_BASE_URL}/Lead?maxSize=${CLEANUP_PAGE}&offset=${offset}` +
+        `&orderBy=createdAt&order=desc&select=${encodeURIComponent(select)}&${where(clauses)}`,
+      { method: "GET", headers: authHeaders() },
+    );
+    if (!res.ok) {
+      handleAuthError(res);
+      const err = new Error("Could not load the Cleanup drive.");
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    return { list: data?.list || [], total: Number(data?.total) || 0 };
+  };
+
+  try {
+    return await get(SELECT);
+  } catch (err) {
+    if (err?.status !== 400) throw err;
+    return get(SELECT_SAFE);
+  }
+};
+
 // --- Saving a call -----------------------------------------------------------
 const putLead = async (leadId, payload) => {
   const res = await fetch(`${API_BASE_URL}/Lead/${leadId}`, {

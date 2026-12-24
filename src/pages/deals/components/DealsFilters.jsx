@@ -57,7 +57,7 @@ const DealsFilters = ({
     { value: "Web Site", label: "Web Site" },
     { value: "Campaign", label: "Campaign" },
     { value: "Other", label: "Other" },
-    { value: "Facebook", label: "Facebook" }, // ✅ added
+    { value: "facebook", label: "Facebook" }, // ✅ added
     { value: "IVR", label: "IVR" }            // ✅ added
   ];
   // Status
