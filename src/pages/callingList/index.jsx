@@ -24,6 +24,8 @@ import {
   DEFAULTS,
 } from "./utils/queueEngine";
 import { createLeadActivity } from "services/leads.service";
+import { canEntity } from "utils/permissions";
+import LeadMeetingDrawer from "pages/deals/components/LeadMeetingDrawer";
 import {
   fetchAttemptState,
   fetchCallableLeads,
@@ -171,6 +173,11 @@ const CallingList = () => {
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState("");
   const [skipNote, setSkipNote] = useState("");
+  // Meeting form/view open over the queue (the same one as the lead
+  // drawer's): null | { lead, panel: { mode: "add" } | { mode: "view", id } }.
+  const [meetingCtx, setMeetingCtx] = useState(null);
+  const canCreateMeeting = canEntity("Meeting", "create");
+  const canReadMeeting = canEntity("Meeting", "read");
 
   /**
    * Leads handled this session, mapped to the `cNextContact` they had when
@@ -768,6 +775,16 @@ const CallingList = () => {
                     total={handled.size + live.length}
                     senderName={senderName}
                     onOpenFull={() => openLead(lead.id)}
+                    onScheduleMeeting={
+                      canCreateMeeting
+                        ? () => setMeetingCtx({ lead, panel: MEETING_ADD })
+                        : undefined
+                    }
+                    onOpenMeeting={
+                      canReadMeeting
+                        ? (id) => setMeetingCtx({ lead, panel: { mode: "view", id } })
+                        : undefined
+                    }
                   />
                 </motion.div>
               </AnimatePresence>
@@ -876,8 +893,18 @@ const CallingList = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {meetingCtx && (
+        <LeadMeetingDrawer
+          lead={meetingCtx.lead}
+          panel={meetingCtx.panel}
+          onClose={() => setMeetingCtx(null)}
+        />
+      )}
     </Shell>
   );
 };
+
+const MEETING_ADD = { mode: "add" };
 
 export default CallingList;

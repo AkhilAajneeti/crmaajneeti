@@ -121,6 +121,13 @@ const DealDrawer = ({
   onUpdate,
   onBulkUpdate,
   onDelete,
+  // Opened from somewhere else (e.g. a lead's drawer): `prefill` seeds the
+  // add form, `contextLead` ({ id, name }) makes sure that lead shows in the
+  // parent and attendee pickers even if it is not in their first page, and
+  // `lockParent` keeps the parent fixed to it.
+  prefill = null,
+  contextLead = null,
+  lockParent = false,
 }) => {
   const [activeTab, setActiveTab] = useState("overview");
   const [isEditing, setIsEditing] = useState(false);
@@ -166,6 +173,7 @@ const DealDrawer = ({
         attendeeUsers: [],
         attendeeLeads: [],
         reminders: [],
+        ...(prefill || {}),
       });
     } else if (deal) {
       setFormData({
@@ -192,7 +200,7 @@ const DealDrawer = ({
         reminders: normaliseReminders(deal.reminders),
       });
     }
-  }, [deal, mode]);
+  }, [deal, mode, prefill]);
   const currentUserId = JSON.parse(localStorage.getItem("login_object"))?.id;
 
   const canEditDeal = (deal) =>
@@ -490,6 +498,9 @@ const DealDrawer = ({
     value: l.id,
     label: l.name,
   }));
+  if (contextLead?.id && !leadOptions.some((o) => o.value === contextLead.id)) {
+    leadOptions.unshift({ value: contextLead.id, label: contextLead.name || "Lead" });
+  }
 
   const showForm = mode === "add" || isEditing;
   const handleSelectChange = (name, value) => {
@@ -543,6 +554,14 @@ const DealDrawer = ({
           value: item.id,
           label: item.name,
         })) || [];
+
+      if (
+        contextLead?.id &&
+        formData.parentType === contextLead.id &&
+        !options.some((o) => o.value === contextLead.id)
+      ) {
+        options.unshift({ value: contextLead.id, label: contextLead.name || "Lead" });
+      }
 
       // 🔥 add load more
       if (hasMoreLeads) {
@@ -741,6 +760,7 @@ const DealDrawer = ({
                         label="Parent Name"
                         value={formData.parentName || ""}
                         options={Parent_OPTIONS}
+                        disabled={lockParent}
                         onChange={(value) => {
                           handleChange("parentName", value);
                           handleChange("parentType", ""); // reset child dropdown
@@ -750,6 +770,7 @@ const DealDrawer = ({
                         label="Parent Type"
                         value={formData.parentType || ""}
                         options={getParentTypeOptions()}
+                        disabled={lockParent}
                         onChange={(value) => {
                           if (value === "__load_more__") {
                             setShowParentModal(true); // 🔥 open modal
@@ -839,6 +860,7 @@ const DealDrawer = ({
                         value={formData.attendeeLeads}
                         options={leadOptions}
                         isMulti
+                        multiple
                         isSearchable
                         placeholder="Search leads..."
                         onChange={(value) =>

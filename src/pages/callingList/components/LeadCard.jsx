@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import Icon from "components/AppIcon";
 import {
@@ -12,6 +12,8 @@ import {
 import { fetchLeadNotes } from "../services/callingList.service";
 import { whatsappLink } from "../utils/whatsapp";
 import { getStatusTheme } from "utils/leadStatus";
+import { useUpcomingMeetings } from "hooks/useUpcomingMeetings";
+import UpcomingMeetingChip from "pages/deals/components/UpcomingMeetingChip";
 
 /**
  * The one lead in front of the caller.
@@ -72,8 +74,15 @@ const Fact = ({ icon, label, children, tone }) => (
   </div>
 );
 
-const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
-  const [copied, setCopied] = useState(false);
+const LeadCard = ({
+  lead,
+  position,
+  total,
+  onOpenFull,
+  onScheduleMeeting,
+  onOpenMeeting,
+  senderName,
+}) => {
 
   // Notes are fetched per lead, not with the queue. Pulling three stream rows
   // for 548 leads to show three of them is the kind of request nobody
@@ -84,6 +93,10 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
     enabled: Boolean(lead?.id),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Planned meetings still to come, so the caller sees one is already booked
+  // before making another. One small request for the card in front of them.
+  const { data: upcomingMeetings = [] } = useUpcomingMeetings(lead?.id);
 
   if (!lead) return null;
 
@@ -100,19 +113,6 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
     lead._bucket === BUCKET.NEW || lead._backlog
       ? ago(lead.createdAt)
       : ago(lead.cNextContact);
-
-  const copyNumber = () => {
-    if (!phone) return;
-    const write =
-      navigator.clipboard?.writeText?.(lead.phoneNumber) ?? Promise.reject();
-    write.then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1400);
-      },
-      () => {},
-    );
-  };
 
   // Spec: "One automatic WhatsApp after attempt 3." Until the backend can
   // send it, the card flags the one call where it is due, so it is not missed
@@ -202,12 +202,13 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
         </div>
 
         {/* The number gets its own row at a tappable size — this is the one
-            thing on the card the caller must be able to hit without looking. */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            thing on the card the caller must be able to hit without looking.
+            The labelled buttons share the row below it. */}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <a
             href={phone ? `tel:${phone}` : undefined}
             aria-disabled={!phone}
-            className={`inline-flex h-12 min-w-0 flex-1 basis-full items-center sm:basis-0 justify-center gap-2 rounded-xl text-[15px] font-semibold text-primary-foreground transition-transform active:scale-[0.98] ${
+            className={`inline-flex h-14 min-w-0 flex-1 basis-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-primary-foreground transition-transform active:scale-[0.98] ${
               phone
                 ? "bg-primary hover:brightness-110"
                 : "pointer-events-none bg-muted text-muted-foreground"
@@ -227,13 +228,14 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                 rel="noopener noreferrer"
                 aria-label="Message on WhatsApp"
                 title="Message on WhatsApp"
-                className={`relative flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border text-emerald-600 transition-colors hover:bg-muted dark:text-emerald-400 ${
+                className={`relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border text-emerald-600 transition-colors hover:bg-muted dark:text-emerald-400 ${
                   nudgeWhatsApp
                     ? "border-emerald-500/60 bg-emerald-500/10"
                     : "border-border"
                 }`}
               >
                 <Icon name="MessageCircle" size={18} />
+                <span className="text-[10.5px] font-medium leading-none">WhatsApp</span>
                 {nudgeWhatsApp && (
                   <span
                     aria-hidden="true"
@@ -242,16 +244,41 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
                 )}
               </a>
 
-              <button
-                type="button"
-                onClick={copyNumber}
-                aria-label="Copy number"
-                title="Copy number"
-                className="flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              <a
+                href={`tel:${phone}`}
+                aria-label="Call"
+                title="Call"
+                className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border text-blue-600 transition-colors hover:bg-muted dark:text-blue-400"
               >
-                <Icon name={copied ? "Check" : "Copy"} size={17} />
-              </button>
+                <Icon name="Phone" size={17} />
+                <span className="text-[10.5px] font-medium leading-none">Call</span>
+              </a>
             </>
+          )}
+
+          {onScheduleMeeting && (
+            <button
+              type="button"
+              onClick={onScheduleMeeting}
+              aria-label="Schedule meeting"
+              title={
+                upcomingMeetings.length
+                  ? `${upcomingMeetings.length} meeting(s) already scheduled`
+                  : "Schedule meeting"
+              }
+              className="relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border text-violet-600 transition-colors hover:bg-muted dark:text-violet-400"
+            >
+              <Icon name="CalendarPlus" size={17} />
+              <span className="text-[10.5px] font-medium leading-none">Meeting</span>
+              {upcomingMeetings.length > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-card"
+                >
+                  {upcomingMeetings.length}
+                </span>
+              )}
+            </button>
           )}
 
           <button
@@ -259,9 +286,10 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
             onClick={onOpenFull}
             aria-label="Open full lead"
             title="Open full lead"
-            className="flex h-12 flex-1 shrink-0 items-center justify-center rounded-xl sm:w-12 sm:flex-none border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Icon name="ExternalLink" size={17} />
+            <span className="text-[10.5px] font-medium leading-none">Open</span>
           </button>
         </div>
 
@@ -271,6 +299,12 @@ const LeadCard = ({ lead, position, total, onOpenFull, senderName }) => {
             green button opens it already written.
           </p>
         )}
+
+        <UpcomingMeetingChip
+          className="mt-3"
+          meetings={upcomingMeetings}
+          onOpen={onOpenMeeting}
+        />
 
         <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-3">
           <Fact icon="Building2" label="Project">
