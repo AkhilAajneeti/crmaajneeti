@@ -7,10 +7,11 @@ import { fetchMeetingsForReminders } from "services/meeting.service";
 import { fetchServerPopups, removeServerPopup } from "services/popupNotifications.service";
 import { parseEspoUtc } from "utils/espoDate";
 import { normaliseReminders } from "./reminderOptions";
+import { playChime } from "utils/softChime";
 
 /**
  * Meeting (and call) reminder pop-ups, app-wide: a card with the meeting, a
- * soft chime, and a "Got it" button.
+ * notification pop sound, and a "Got it" button.
  *
  * Two sources, never both at once (so nothing pops twice):
  *
@@ -56,53 +57,7 @@ const markDone = (key) => {
   }
 };
 
-// --- soft chime ----------------------------------------------------------------
-let audioCtx = null;
-const getAudio = () => {
-  if (typeof window === "undefined") return null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!audioCtx) audioCtx = new Ctx();
-  return audioCtx;
-};
-// Browsers only allow sound after the user has interacted with the page, so
-// the audio context is woken on the first click/key press.
-if (typeof window !== "undefined") {
-  const unlock = () => {
-    const ctx = getAudio();
-    ctx?.resume?.();
-    window.removeEventListener("pointerdown", unlock);
-    window.removeEventListener("keydown", unlock);
-  };
-  window.addEventListener("pointerdown", unlock);
-  window.addEventListener("keydown", unlock);
-}
-const playChime = () => {
-  try {
-    const ctx = getAudio();
-    if (!ctx) return;
-    ctx.resume?.();
-    const t0 = ctx.currentTime + 0.02;
-    // Two gentle bell-like notes (E5 → A5), quiet, with a slow fade.
-    [
-      [659.25, 0],
-      [880, 0.22],
-    ].forEach(([freq, delay]) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t0 + delay);
-      gain.gain.linearRampToValueAtTime(0.12, t0 + delay + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 1.1);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t0 + delay);
-      osc.stop(t0 + delay + 1.2);
-    });
-  } catch {
-    // sound is a nicety; never let it break the reminder
-  }
-};
+// --- soft chime: utils/softChime -------------------------------------------
 
 // --- formatting -------------------------------------------------------------
 const timeOf = (d) =>
@@ -143,7 +98,7 @@ const ReminderCard = ({ item, onDone, onOpen }) => {
       layout
       role="alertdialog"
       aria-label={`Reminder: ${item.name}`}
-      initial={{ opacity: 0, y: 24, scale: 0.97 }}
+      initial={{ opacity: 0, y: -16, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: 40 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
@@ -357,7 +312,8 @@ const MeetingReminders = () => {
   return (
     <div
       aria-live="assertive"
-      className="pointer-events-none fixed bottom-4 right-3 z-[1000] flex flex-col items-end gap-3 sm:right-5"
+      // Placed by the stack in Routes.jsx (top right, under the header).
+      className="pointer-events-none flex flex-col items-end gap-3"
     >
       <AnimatePresence>
         {active.map((item) => (

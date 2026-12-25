@@ -19,6 +19,21 @@ import UpcomingMeetingChip from "./UpcomingMeetingChip";
 import { useUpcomingMeetings } from "hooks/useUpcomingMeetings";
 import { LEAD_STATUS_OPTIONS, getStatusTheme } from "utils/leadStatus";
 import { getInitials } from "utils/followUpUrgency";
+import { espoToLocalInput, localInputToEspoUtc, parseEspoUtc } from "utils/espoDate";
+
+// Next contact, kept in UTC like every EspoCRM date-time (the Calling List
+// and the follow-up reminders read it that way). The form holds either the
+// server value ("YYYY-MM-DD HH:MM:SS", UTC) or what the user picked in the
+// datetime-local input ("YYYY-MM-DDTHH:MM", local).
+const nextContactInputValue = (v) =>
+  !v ? "" : String(v).includes("T") ? v : espoToLocalInput(v);
+const nextContactForApi = (v) => {
+  if (!v) return null;
+  const s = String(v).trim();
+  if (s.includes("T")) return localInputToEspoUtc(s); // picked in the form
+  const m = s.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
+  return m ? `${m[1]} ${m[2]}:00` : null; // unchanged server value
+};
 
 // Shared shape for the add/edit form, matching the AccountDrawer's card system:
 // grouped sections on soft cards with an uppercase heading, fields on a
@@ -405,10 +420,10 @@ const DealDrawer = ({
   const formatDate = (date) => {
     if (!date) return "—";
 
-    const safeDate = date.replace(" ", "T"); // 👈 key fix
-    const parsed = new Date(safeDate);
+    // EspoCRM date-times are UTC.
+    const parsed = parseEspoUtc(date);
 
-    if (isNaN(parsed.getTime())) return "—";
+    if (!parsed) return "—";
 
     return parsed.toLocaleDateString("en-US", {
       month: "short",
@@ -419,10 +434,10 @@ const DealDrawer = ({
   const formatDateTime = (value) => {
     if (!value) return "—";
 
-    const safe = value.replace(" ", "T"); // EspoCRM fix
-    const date = new Date(safe);
+    // EspoCRM date-times are UTC; shown in local time.
+    const date = parseEspoUtc(value);
 
-    if (isNaN(date.getTime())) return "—";
+    if (!date) return "—";
 
     return date.toLocaleString("en-US", {
       month: "short",
@@ -693,7 +708,7 @@ const DealDrawer = ({
     const payload = {
       ...formData,
       name: fullName,
-      cNextContact: toEspoDateTime(formData.cNextContact),
+      cNextContact: nextContactForApi(formData.cNextContact),
     };
     try {
       if (mode === "add") {
@@ -815,18 +830,6 @@ const DealDrawer = ({
   // EspoCRM expects datetime as exactly "YYYY-MM-DD HH:MM:SS".
   // Accepts datetime-local ("YYYY-MM-DDTHH:MM"), Espo ("YYYY-MM-DD HH:MM:SS")
   // and ISO strings — and always rebuilds them in Espo's exact format.
-  const toEspoDateTime = (value) => {
-    if (!value) return null;
-
-    const match = String(value)
-      .trim()
-      .replace("T", " ")
-      .match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
-
-    if (!match) return null;
-
-    return `${match[1]} ${match[2]}:00`;
-  };
 
 
   const leadData = leadsDetails || deal;
@@ -1116,7 +1119,7 @@ const DealDrawer = ({
                         label="Next Contact"
                         icon="CalendarClock"
                         className={FIELD}
-                        value={formData.cNextContact || ""}
+                        value={nextContactInputValue(formData.cNextContact)}
                         onChange={(e) =>
                           handleChange("cNextContact", e.target.value)
                         }

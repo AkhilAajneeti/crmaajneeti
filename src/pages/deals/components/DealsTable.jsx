@@ -4,6 +4,7 @@ import Button from "../../../components/ui/Button";
 import { Checkbox } from "../../../components/ui/Checkbox";
 import { isClosedLeadStatus, isNoChaseStatus } from "utils/leadStatus";
 import QuickEditSheet from "./QuickEditSheet";
+import { parseEspoUtc } from "utils/espoDate";
 
 // Initials from a person's name: "Minakshi Dubey" -> "MD"
 const getInitials = (name) => {
@@ -79,8 +80,8 @@ const DealsTable = ({
   const formatDate = (value) => {
     if (!value) return "—";
 
-    const parsed = new Date(value.replace(" ", "T"));
-    if (isNaN(parsed.getTime())) return "—";
+    const parsed = parseEspoUtc(value); // EspoCRM date-times are UTC
+    if (!parsed) return "—";
 
     return parsed.toLocaleDateString("en-US", {
       month: "short",
@@ -100,8 +101,7 @@ const DealsTable = ({
       };
     }
 
-    const safe = value.replace(" ", "T");
-    const date = new Date(safe);
+    const date = parseEspoUtc(value) || new Date(NaN); // UTC from EspoCRM
 
     if (isNaN(date.getTime())) {
       return {

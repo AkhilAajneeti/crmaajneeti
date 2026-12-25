@@ -6,6 +6,7 @@ import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import { createLeadActivity, updateLead } from "services/leads.service";
 import { LEAD_STATUS_OPTIONS, getStatusTheme } from "utils/leadStatus";
+import { toEspoUtc } from "utils/espoDate";
 
 // Quick follow-up presets. `days` is added to today.
 const FOLLOW_UP_PRESETS = [
@@ -14,18 +15,13 @@ const FOLLOW_UP_PRESETS = [
   { key: "week", label: "Next week", days: 7 },
 ];
 
-// EspoCRM wants "YYYY-MM-DD HH:MM:SS" in local time, matching what the drawer
-// sends. Default the hour to 10:00 so the follow-up lands in working hours.
+// 10:00 local time, `days` from today, sent in UTC — EspoCRM stores every
+// date-time in UTC, and the Calling List and follow-up reminders read it so.
 const toEspoDateTime = (days) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
   d.setHours(10, 0, 0, 0);
-
-  const pad = (n) => String(n).padStart(2, "0");
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-    `${pad(d.getHours())}:${pad(d.getMinutes())}:00`
-  );
+  return toEspoUtc(d);
 };
 
 /**

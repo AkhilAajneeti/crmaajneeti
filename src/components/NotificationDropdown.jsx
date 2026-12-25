@@ -2,6 +2,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNotification } from "NotificationContext";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { markAllNotificationsRead } from "services/notification.service";
 import { isLinkableEntity } from "routes/linkableEntities";
 import Button from "./ui/Button";
 import Icon from "./AppIcon";
@@ -112,9 +115,9 @@ const getChanges = (note) => {
 };
 
 const NotificationDropdown = () => {
-  const audioRef = useRef(null);
-  const prevCountRef = useRef(0);
   const dropdownRef = useRef(null);
+  const queryClient = useQueryClient();
+  const [markingAll, setMarkingAll] = useState(false);
   const [activeTab, setActiveTab] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const { open, notifications, setNotifications, setOpen } = useNotification();
@@ -128,12 +131,6 @@ const NotificationDropdown = () => {
       return null;
     }
   })();
-  useEffect(() => {
-    if (notifications.length > prevCountRef.current) {
-      audioRef.current?.play();
-    }
-    prevCountRef.current = notifications.length;
-  }, [notifications]);
 
   // Close on outside click — listener attaches only while open, removes on cleanup.
   useEffect(() => {
@@ -147,6 +144,7 @@ const NotificationDropdown = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [open, setOpen]);
 
+  // Hooks must stay above the early return below.
   if (!open) return null;
 
   const parseNotification = (n) => {
@@ -227,8 +225,23 @@ const NotificationDropdown = () => {
     safePage * PAGE_SIZE
   );
 
-  const handleMarkAll = () => {
+  // Saved on the server, so the badge drops and they stay read after a
+  // reload. The list updates at once and is put back if the server refuses.
+  const handleMarkAll = async () => {
+    if (markingAll) return;
+    const before = notifications;
+    setMarkingAll(true);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await markAllNotificationsRead();
+      queryClient.setQueryData(["notification-count"], 0);
+      queryClient.invalidateQueries({ queryKey: ["notification-count"] });
+    } catch {
+      setNotifications(before);
+      toast.error("Could not mark notifications as read");
+    } finally {
+      setMarkingAll(false);
+    }
   };
 
   // Open the record the notification is about: /<EntityType>/view/<id>, which
@@ -264,7 +277,6 @@ const NotificationDropdown = () => {
           // goes back to being anchored under the bell.
           className="fixed inset-x-3 top-[4.5rem] w-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-popover text-popover-foreground shadow-2xl rounded-2xl z-50 border border-border overflow-hidden"
         >
-          <audio ref={audioRef} src="/notification.mp3" preload="auto" />
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h3 className="font-semibold text-foreground">Notifications</h3>
@@ -290,7 +302,7 @@ const NotificationDropdown = () => {
               </button>
               <button
                 onClick={handleMarkAll}
-                disabled={notifications.every((n) => n.read)}
+                disabled={markingAll || notifications.every((n) => n.read)}
                 className="px-2 py-1 rounded-full text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 disabled:text-muted-foreground/40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
               >
                 Mark all

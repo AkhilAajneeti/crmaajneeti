@@ -46,3 +46,20 @@ export const fetchUnreadCount = async () => {
 
   return data; // ✅ return actual data
 };
+/**
+ * Mark every notification of the signed-in user as read, on the server, so
+ * the unread count drops and stays down after a reload.
+ */
+export const markAllNotificationsRead = async () => {
+  const token = localStorage.getItem("auth_token");
+  const res = await fetch(`${API_BASE_URL}/Notification/action/markAllRead`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", token },
+    body: JSON.stringify({}),
+  });
+  if (!res.ok) {
+    handleAuthError(res);
+    throw new Error("Could not mark notifications as read");
+  }
+  return true;
+};

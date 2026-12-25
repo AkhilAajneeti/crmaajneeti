@@ -12,6 +12,8 @@ import { fetchNotifications } from "services/notification.service";
 import NotificationDropdown from "components/NotificationDropdown";
 import { useNotification } from "NotificationContext";
 import { useNotificationCount } from "hooks/useNotificationCount";
+import { useQueryClient } from "@tanstack/react-query";
+import { playChime } from "utils/softChime";
 import Avatar from "react-avatar";
 import { Link } from "react-router-dom";
 import { clearLeadsCache } from "services/leads.service";
@@ -22,6 +24,10 @@ import {
   subscribeCollapsed,
   toggleCollapsed,
 } from "utils/sidebarCollapse";
+// Last unread count seen, kept outside the component so moving between pages
+// (each mounts its own Header) does not count as "new notifications".
+let lastUnreadCount = null;
+
 const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
   // One button, two jobs. Below `lg` the sidebar is an overlay, so it opens
   // and closes the drawer; from `lg` up it collapses the rail. On desktop it
@@ -111,6 +117,7 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
     handleDropdownClose();
   };
   const { open, setOpen, setNotifications } = useNotification();
+  const queryClient = useQueryClient();
 
   const handleClick = async () => {
     setOpen(!open);
@@ -119,10 +126,22 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
     if (!open) {
       const data = await fetchNotifications();
       setNotifications(data.list || []);
+      // EspoCRM may count them as read once listed; refresh the badge.
+      queryClient.invalidateQueries({ queryKey: ["notification-count"] });
     }
   };
   const { data } = useNotificationCount();
   const count = data || 0;
+
+  // Soft chime when the unread count goes UP, i.e. a new notification
+  // arrived. Remembered across pages (each page mounts its own Header), and
+  // silent on the first value after login or a reload.
+  useEffect(() => {
+    const n = Number(data);
+    if (data == null || !Number.isFinite(n)) return;
+    if (lastUnreadCount !== null && n > lastUnreadCount) playChime();
+    lastUnreadCount = n;
+  }, [data]);
   return (
     <>
       {/* No `left-0` here on purpose. `.app-header` lives in @layer components
