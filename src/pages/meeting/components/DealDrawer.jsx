@@ -22,6 +22,9 @@ import { ParentSelectorModal } from "components/ParentSelectorModal";
 import { canEditRecord, isAdminUser } from "utils/permissions";
 
 import { selectStyles } from "utils/reactSelectTheme";
+import { espoToLocalInput, localInputToEspoUtc, parseEspoUtc } from "utils/espoDate";
+import RemindersEditor from "./RemindersEditor";
+import { normaliseReminders, offsetLabel } from "components/meetingReminders/reminderOptions";
 // Field-row chrome shared with the leads, account and task drawers: a coloured
 // icon tile, the label above and the value below, so every drawer reads alike.
 const INLINE_TONES = {
@@ -141,6 +144,7 @@ const DealDrawer = ({
     parentType: "",
     attendeeUsers: [],
     attendeeLeads: [],
+    reminders: [],
   });
   const queryClient = useQueryClient();
   const animatedComponents = makeAnimated();
@@ -150,7 +154,7 @@ const DealDrawer = ({
         name: "",
         assignedUserId: "",
         teamId: "",
-        status: "",
+        status: "Planned",
         priority: "",
         duration: "",
         startDate: "",
@@ -161,6 +165,7 @@ const DealDrawer = ({
         parentType: "", // record ID
         attendeeUsers: [],
         attendeeLeads: [],
+        reminders: [],
       });
     } else if (deal) {
       setFormData({
@@ -172,12 +177,9 @@ const DealDrawer = ({
         // Map the stored duration (seconds) back to a preset label if it
         // matches one — otherwise leave empty and let the user pick.
         duration: secondsToDurationLabel(deal.duration),
-        startDate: deal.dateStart
-          ? deal.dateStart.replace(" ", "T").slice(0, 16)
-          : "",
-        dueDate: deal.dateEnd
-          ? deal.dateEnd.replace(" ", "T").slice(0, 16)
-          : "",
+        // Stored in UTC; the form works in local time.
+        startDate: espoToLocalInput(deal.dateStart),
+        dueDate: espoToLocalInput(deal.dateEnd),
         joinUrl: deal.joinUrl || "",
         description: deal.description || "",
         parentName: deal.parentType || "",
@@ -187,6 +189,7 @@ const DealDrawer = ({
           label: deal.usersNames?.[id] || "Unknown",
         })),
         attendeeLeads: deal.attendeesLeadsIds || [],
+        reminders: normaliseReminders(deal.reminders),
       });
     }
   }, [deal, mode]);
@@ -242,18 +245,17 @@ const DealDrawer = ({
     { value: "1d", label: "1d" },
   ];
 
+  // EspoCRM date-times are UTC; shown in local time, with the time of day —
+  // for a meeting the time is the point.
   const formatDate = (date) => {
-    if (!date) return "—";
-
-    const safeDate = date.replace(" ", "T"); // 👈 key fix
-    const parsed = new Date(safeDate);
-
-    if (isNaN(parsed.getTime())) return "—";
-
-    return parsed.toLocaleDateString("en-US", {
+    const parsed = parseEspoUtc(date);
+    if (!parsed) return "—";
+    return parsed.toLocaleString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -351,7 +353,7 @@ const DealDrawer = ({
     e.preventDefault();
 
     if (!formData.name?.trim()) {
-      toast.error("Task name is required");
+      toast.error("Meeting name is required");
       return;
     }
     const allUserIds = [
@@ -361,10 +363,10 @@ const DealDrawer = ({
 
     const uniqueUserIds = [...new Set(allUserIds)];
     const payload = {
-      // ✅ TASK REQUIRED
       name: formData.name.trim(),
-      status: formData.status || "Not Started",
-      priority: formData.priority || "Normal",
+      // Meeting statuses are Planned / Held / Not Held. "Not Started" (a Task
+      // status) and `priority` (not a Meeting field) were sent here before.
+      status: formData.status || "Planned",
 
       assignedUserId: formData.assignedUserId || null,
 
@@ -388,9 +390,9 @@ const DealDrawer = ({
       }, {}),
       // attendeesContactsIds: formData.attendeeContacts || [],
       attendeesLeadsIds: formData.attendeeLeads || [],
+      // [{ type: "Popup" | "Email", seconds-before-start }], as EspoCRM stores it.
+      reminders: normaliseReminders(formData.reminders),
     };
-
-    console.log("FINAL TASK PAYLOAD 👉", payload);
 
     try {
       if (mode === "add") {
@@ -405,8 +407,8 @@ const DealDrawer = ({
 
       onClose();
     } catch (err) {
-      console.error("Meeting creation failed", err);
-      toast.error("Meeting is not created");
+      console.error("Meeting save failed", err);
+      toast.error(mode === "add" ? "Meeting could not be created" : "Meeting could not be updated");
     }
   };
   const handleBulkUpdate = async (e) => {
@@ -496,9 +498,10 @@ const DealDrawer = ({
       [name]: value,
     }));
   };
-  const toEspoDateTime = (value) => {
-    return value ? value.replace("T", " ") + ":00" : null;
-  };
+  // Form value (local time) → UTC, which is what EspoCRM stores. Sending the
+  // local value as-is put meetings 5½ hours late in EspoCRM's own calendar,
+  // reminders and invitations.
+  const toEspoDateTime = (value) => localInputToEspoUtc(value);
   const createStream = async () => {
     //post activity
     setActivityForm(true);
@@ -668,7 +671,7 @@ const DealDrawer = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <Select
                         label="Status"
-                        value={formData.status || "New"}
+                        value={formData.status || "Planned"}
                         options={STATUS_OPTIONS}
                         onChange={(value) => handleChange("status", value)}
                       />
@@ -728,6 +731,11 @@ const DealDrawer = ({
                         />
                       </div>
                     </div>
+                    <RemindersEditor
+                      value={formData.reminders || []}
+                      onChange={(list) => handleChange("reminders", list)}
+                    />
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <Select
                         label="Parent Name"
@@ -842,7 +850,7 @@ const DealDrawer = ({
 
                   {/* ================= Actions ================= */}
                   <div className="flex justify-end gap-3">
-                    <Button type="submit">Save Lead</Button>
+                    <Button type="submit">Save Meeting</Button>
                   </div>
                 </form>
               </div>
@@ -911,6 +919,21 @@ const DealDrawer = ({
                           <p className="text-foreground font-medium">
                             {formatDuration(deal?.duration) || "None"}
                           </p>
+                        </FieldRow>
+
+                        {/* Reminders */}
+                        <FieldRow icon="BellRing" tone="rose" label="Reminders">
+                          {normaliseReminders(deal?.reminders).length ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {normaliseReminders(deal.reminders).map((r, i) => (
+                                <Pill key={i} className="bg-muted text-foreground">
+                                  {r.type} · {offsetLabel(r.seconds)}
+                                </Pill>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-foreground font-medium">None</p>
+                          )}
                         </FieldRow>
 
                         {/* Date Start */}

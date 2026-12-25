@@ -1,5 +1,6 @@
 import { handleAuthError } from "utils/authError";
 import { API_BASE_URL } from "utils/apiConfig";
+import { toEspoUtc } from "utils/espoDate";
 export const fetchMeeting = async () => {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(`${API_BASE_URL}/Meeting`, {
@@ -16,151 +17,91 @@ export const fetchMeeting = async () => {
   return await res.json();
 };
 
-export const fetchAllMeeting = async ({ limit, page, filters }) => {
+// Sortable columns, and what the API calls them.
+const MEETING_SORT = { name: "name", status: "status", dateStart: "dateStart" };
+
+/**
+ * One page of meetings.
+ *
+ * The date filter is on the MEETING date (dateStart) — "Today" means meetings
+ * happening today, not meetings created today.
+ */
+export const fetchAllMeeting = async ({ limit, page, filters, sort }) => {
   const token = localStorage.getItem("auth_token");
   const offset = (page - 1) * limit;
   let where = [];
 
-  // 🔥 FIX: convert local date → correct ISO for backend
-  const toLocalISOString = (date) => {
-    const tzOffset = date.getTimezoneOffset() * 60000;
-    return new Date(date - tzOffset).toISOString().slice(0, -1);
+  // Day bounds are worked out in local time, then sent in UTC — how
+  // EspoCRM stores dateStart. (Local midnight in India is 18:30 UTC the day
+  // before.)
+  const toEspo = (d) => toEspoUtc(d);
+  const dayStart = (d) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x;
   };
+  const dayEnd = (d) => {
+    const x = new Date(d);
+    x.setHours(23, 59, 59, 0);
+    return x;
+  };
+  const addDays = (d, n) => {
+    const x = new Date(d);
+    x.setDate(x.getDate() + n);
+    return x;
+  };
+  // "YYYY-MM-DD" from a date input, read as a LOCAL day.
+  const parseDay = (v) => {
+    const [y, m, d] = String(v || "").split("-").map(Number);
+    return y && m && d ? new Date(y, m - 1, d) : null;
+  };
+  const between = (a, b) =>
+    where.push({ type: "between", attribute: "dateStart", value: [toEspo(a), toEspo(b)] });
 
   const today = new Date();
+  // The filter bar stores its date inputs as startDate / endDate.
+  const from = parseDay(filters.startDate);
+  const to = parseDay(filters.endDate);
 
-  // ✅ DATE FILTER
-  if (filters.dateType) {
-    switch (filters.dateType) {
-
-      // 🔥 TODAY (FULL DAY)
-      case "today": {
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date();
-        end.setHours(23, 59, 59, 999);
-
-        where.push({
-          type: "between",
-          attribute: "createdAt",
-          value: [toLocalISOString(start), toLocalISOString(end)],
-        });
-        break;
-      }
-
-      // 🔥 YESTERDAY (FULL DAY)
-      case "yesterday": {
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-
-        const start = new Date(yesterday);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date(yesterday);
-        end.setHours(23, 59, 59, 999);
-
-        where.push({
-          type: "between",
-          attribute: "createdAt",
-          value: [toLocalISOString(start), toLocalISOString(end)],
-        });
-        break;
-      }
-
-      // 🔥 LAST 7 DAYS (FULL RANGE)
-      case "last7Days": {
-        const start = new Date();
-        start.setDate(start.getDate() - 7);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date();
-        end.setHours(23, 59, 59, 999);
-
-        where.push({
-          type: "between",
-          attribute: "createdAt",
-          value: [toLocalISOString(start), toLocalISOString(end)],
-        });
-        break;
-      }
-
-      // 🔥 BETWEEN (USER INPUT)
-      case "between": {
-        if (filters.closeDateFrom && filters.closeDateTo) {
-          const start = new Date(filters.closeDateFrom);
-          start.setHours(0, 0, 0, 0);
-
-          const end = new Date(filters.closeDateTo);
-          end.setHours(23, 59, 59, 999);
-
-          where.push({
-            type: "between",
-            attribute: "createdAt",
-            value: [toLocalISOString(start), toLocalISOString(end)],
-          });
-        }
-        break;
-      }
-
-      // 🔥 BEFORE
-      case "before": {
-        if (filters.closeDateFrom) {
-          const date = new Date(filters.closeDateFrom);
-          date.setHours(0, 0, 0, 0);
-
-          where.push({
-            type: "lessThan",
-            attribute: "createdAt",
-            value: toLocalISOString(date),
-          });
-        }
-        break;
-      }
-
-      // 🔥 AFTER
-      case "after": {
-        if (filters.closeDateFrom) {
-          const date = new Date(filters.closeDateFrom);
-          date.setHours(23, 59, 59, 999);
-
-          where.push({
-            type: "greaterThan",
-            attribute: "createdAt",
-            value: toLocalISOString(date),
-          });
-        }
-        break;
-      }
-      case "currentMonth": {
-        const start = new Date(today.getFullYear(), today.getMonth(), 1);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date();
-        end.setHours(23, 59, 59, 999);
-
-        where.push({
-          type: "between",
-          attribute: "createdAt",
-          value: [toLocalISOString(start), toLocalISOString(end)],
-        });
-        break;
-      }
-      case "lastMonth": {
-        const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date(today.getFullYear(), today.getMonth(), 0);
-        end.setHours(23, 59, 59, 999);
-
-        where.push({
-          type: "between",
-          attribute: "createdAt",
-          value: [toLocalISOString(start), toLocalISOString(end)],
-        });
-        break;
-      }
-    }
+  switch (filters.dateType) {
+    case "today":
+      between(dayStart(today), dayEnd(today));
+      break;
+    case "tomorrow":
+      between(dayStart(addDays(today, 1)), dayEnd(addDays(today, 1)));
+      break;
+    case "yesterday":
+      between(dayStart(addDays(today, -1)), dayEnd(addDays(today, -1)));
+      break;
+    case "next7Days":
+      between(dayStart(today), dayEnd(addDays(today, 7)));
+      break;
+    case "last7Days":
+      between(dayStart(addDays(today, -7)), dayEnd(today));
+      break;
+    case "between":
+      if (from && to) between(dayStart(from), dayEnd(to));
+      break;
+    case "before":
+      if (from) where.push({ type: "lessThan", attribute: "dateStart", value: toEspo(dayStart(from)) });
+      break;
+    case "after":
+      if (from) where.push({ type: "greaterThan", attribute: "dateStart", value: toEspo(dayEnd(from)) });
+      break;
+    case "currentMonth":
+      between(
+        new Date(today.getFullYear(), today.getMonth(), 1),
+        dayEnd(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
+      );
+      break;
+    case "lastMonth":
+      between(
+        new Date(today.getFullYear(), today.getMonth() - 1, 1),
+        dayEnd(new Date(today.getFullYear(), today.getMonth(), 0)),
+      );
+      break;
+    default:
+      break;
   }
   // ✅ OTHER FILTERS
   if (filters.search) {
@@ -211,7 +152,9 @@ export const fetchAllMeeting = async ({ limit, page, filters }) => {
     .join("&");
 
 
-  const baseUrl = `${API_BASE_URL}/Meeting?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
+  const orderBy = MEETING_SORT[sort?.key] || "dateStart";
+  const order = sort?.direction === "asc" ? "asc" : "desc";
+  const baseUrl = `${API_BASE_URL}/Meeting?maxSize=${limit}&offset=${offset}&orderBy=${orderBy}&order=${order}`;
 
   const url = query ? `${baseUrl}&${query}` : baseUrl;
 
@@ -255,13 +198,18 @@ export const createMeeting = async (payload) => {
 
     body: JSON.stringify(payload),
   });
+  // Read the body once: it was read as text and then again as JSON, which
+  // throws — so every successful create was reported as a failure.
   const text = await res.text();
   if (!res.ok) {
     console.error("API ERROR:", text);
-    throw new Error("Lead is not created", text);
+    throw new Error(text || "Meeting could not be created");
   }
-  // EspoCRM returns array
-  return await res.json();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
 };
 
 export const updateMeeting = async (id, payload) => {
@@ -281,6 +229,8 @@ export const updateMeeting = async (id, payload) => {
 
 
   if (!res.ok) {
+    handleAuthError(res);
+    const text = await res.text().catch(() => "");
     throw new Error(text || "Meeting update failed");
   }
 
@@ -355,8 +305,10 @@ export const createMeetingStream = async (payload) => {
   });
 
   if (!res.ok) {
+    handleAuthError(res);
+    const text = await res.text().catch(() => "");
     console.error("API ERROR:", text);
-    throw new Error("Activity is not created", text);
+    throw new Error(text || "Activity could not be created");
   }
   // EspoCRM returns array
   return await res.json();
@@ -383,4 +335,81 @@ export const leadActivitesById = async (id) => {
     throw new Error("Failed to fetch User's Activties");
   }
   return await res.json();
+};
+
+// --- Reminders -----------------------------------------------------------------
+/**
+ * The meetings a user should be reminded about: Planned, starting between an
+ * hour ago and `daysAhead` days from now, with the user among the attendees
+ * (the assigned user is always one — the form adds them).
+ *
+ * Reminders live on the full record, not the list, so each meeting's detail
+ * is fetched — but only again when the meeting has changed (modifiedAt), so
+ * a 2-minute poll costs one small list request almost every time.
+ */
+const reminderDetailCache = new Map(); // id -> { modifiedAt, record }
+
+export const fetchMeetingsForReminders = async (userId, { daysAhead = 2 } = {}) => {
+  const token = localStorage.getItem("auth_token");
+  const now = Date.now();
+  const from = toEspoUtc(new Date(now - 60 * 60 * 1000));
+  const to = toEspoUtc(new Date(now + daysAhead * 86400000));
+
+  const build = (clauses) =>
+    clauses
+      .map((f, i) => {
+        let q = `whereGroup[${i}][type]=${f.type}&whereGroup[${i}][attribute]=${f.attribute}`;
+        if (Array.isArray(f.value)) {
+          f.value.forEach((v) => {
+            q += `&whereGroup[${i}][value][]=${encodeURIComponent(v)}`;
+          });
+        } else {
+          q += `&whereGroup[${i}][value]=${encodeURIComponent(f.value)}`;
+        }
+        return q;
+      })
+      .join("&");
+
+  const base = [
+    { type: "equals", attribute: "status", value: "Planned" },
+    { type: "between", attribute: "dateStart", value: [from, to] },
+  ];
+  const select = "id,name,dateStart,dateEnd,modifiedAt,parentName,parentType,joinUrl";
+  const get = async (who) => {
+    const res = await fetch(
+      `${API_BASE_URL}/Meeting?maxSize=100&orderBy=dateStart&order=asc&select=${select}&${build([...base, who])}`,
+      { headers: { "Content-Type": "application/json", token } },
+    );
+    if (!res.ok) {
+      handleAuthError(res);
+      const err = new Error(`Reminder meetings failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    return (await res.json())?.list || [];
+  };
+
+  let list;
+  try {
+    list = await get({ type: "linkedWith", attribute: "users", value: [userId] });
+  } catch (err) {
+    // Older servers may not filter on the attendee link: fall back to owner.
+    if (err?.status !== 400) throw err;
+    list = await get({ type: "equals", attribute: "assignedUserId", value: userId });
+  }
+
+  return Promise.all(
+    list.map(async (m) => {
+      const cached = reminderDetailCache.get(m.id);
+      if (cached && cached.modifiedAt === m.modifiedAt) return { ...m, reminders: cached.reminders };
+      try {
+        const full = await fetchMeetingById(m.id);
+        const reminders = Array.isArray(full?.reminders) ? full.reminders : [];
+        reminderDetailCache.set(m.id, { modifiedAt: m.modifiedAt, reminders });
+        return { ...m, reminders };
+      } catch {
+        return { ...m, reminders: [] };
+      }
+    }),
+  );
 };

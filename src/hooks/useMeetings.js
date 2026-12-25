@@ -8,10 +8,10 @@ export const useMeetings = () => {
     staleTime: 1000 * 60 * 5,
   });
 };
-export const useAllMeetings = ({ limit, page, filters }) => {
+export const useAllMeetings = ({ limit, page, filters, sort }) => {
   return useQuery({
-    queryKey: ["meetings", limit, page, filters],
-    queryFn: () => fetchAllMeeting({ limit, page, filters }),
+    queryKey: ["meetings", limit, page, filters, sort],
+    queryFn: () => fetchAllMeeting({ limit, page, filters, sort }),
     placeholderData: (prev) => prev,
   });
 };

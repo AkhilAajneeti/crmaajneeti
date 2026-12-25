@@ -35,7 +35,7 @@ const QueueRules = () => {
     },
     {
       label: `Hot leads: next call within ${DEFAULTS.maxNextDateDays} days`,
-      hint: "Follow-up, Interested, Proposal Shared",
+      hint: "Follow-up, Interested, Proposal Shared, Qualified, In Process",
     },
     {
       label: `Missed promise after ${DEFAULTS.missedPromiseGraceMin} min`,

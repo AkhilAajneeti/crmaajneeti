@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { parseEspoUtc } from "utils/espoDate";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
 import { Checkbox } from "../../../components/ui/Checkbox";
@@ -73,17 +74,26 @@ const DealsTable = ({
 }) => {
   const [hoveredRow, setHoveredRow] = useState(null);
 
+  // "2026-12-26 11:30:00" → "11:30 AM". Read the same way as formatDate.
+  const formatTime = (date) => {
+    const d = parseEspoUtc(date);
+    if (!d) return "";
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  };
+
   const formatDate = (date) => {
     if (!date) return "—"; // null / undefined / empty
 
-    const parsedDate = new Date(date);
+    // EspoCRM date-times are UTC; show them in local time.
+    const parsedDate = parseEspoUtc(date);
+    if (!parsedDate) return "—";
 
     if (isNaN(parsedDate.getTime())) return "—"; // invalid date
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
-    })?.format(new Date(date));
+    })?.format(parsedDate);
   };
 
   const getStageColor = (stage) => {
@@ -138,7 +148,7 @@ const DealsTable = ({
   };
   const handleDelete = async (e, deal) => {
     e.stopPropagation();
-    const ok = window.confirm(`Delete lead ${deal?.name}?`);
+    const ok = window.confirm(`Delete meeting "${deal?.name}"?`);
     if (!ok) return;
 
     await onDelete(deal.id); // 👈 parent ko bol rahe ho
@@ -221,30 +231,25 @@ const DealsTable = ({
                 </button>
               </th>
               <th className="text-left px-4 py-3">
-                <button
-                  onClick={() => onSort("account")}
-                  className="flex items-center space-x-2 text-sm font-medium text-foreground hover:text-primary transition-smooth"
-                >
-                  <span>Parent</span>
-                  {getSortIcon("Project Name")}
-                </button>
+                {/* Not sortable: the parent is a link, the API cannot order by its name. */}
+                <span className="text-sm font-medium text-foreground">Parent</span>
               </th>
               <th className="text-left px-4 py-3">
                 <button
-                  onClick={() => onSort("Status")}
+                  onClick={() => onSort("status")}
                   className="flex items-center space-x-2 text-sm font-medium text-foreground hover:text-primary transition-smooth"
                 >
                   <span>Status</span>
-                  {getSortIcon("owner")}
+                  {getSortIcon("status")}
                 </button>
               </th>
               <th className="text-left px-4 py-3">
                 <button
-                  onClick={() => onSort("createdAt")}
+                  onClick={() => onSort("dateStart")}
                   className="flex items-center space-x-2 text-sm font-medium text-foreground hover:text-primary transition-smooth"
                 >
-                  <span>Start Date</span>
-                  {getSortIcon("closeDate")}
+                  <span>Start</span>
+                  {getSortIcon("dateStart")}
                 </button>
               </th>
               <th className="text-left px-4 py-3">
@@ -266,7 +271,7 @@ const DealsTable = ({
               <tr>
                 <td colSpan="8">
                   <div className="flex items-center justify-center h-[200px] text-gray-400 text-sm">
-                    No leads available
+                    No meetings found
                   </div>
                 </td>
               </tr>
@@ -306,7 +311,7 @@ const DealsTable = ({
                         deal?.status,
                       )}`}
                     >
-                      <span className={`text-sm text-foreg roundunded-full `}>
+                      <span className="text-sm">
                         {deal?.status}
                       </span>
                     </div>
@@ -322,6 +327,11 @@ const DealsTable = ({
                     <div className="text-sm text-foreground">
                       {formatDate(deal?.dateStart)}
                     </div>
+                    {formatTime(deal?.dateStart) && (
+                      <div className="text-xs text-muted-foreground">
+                        {formatTime(deal?.dateStart)}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-4">
                     <UserPill name={deal?.assignedUserName} />
@@ -406,10 +416,10 @@ const DealsTable = ({
                   </span>
                 </div>
 
-                {/* Project Name */}
-                {deal?.cProjectName && (
+                {/* Parent (the lead or account it is about) */}
+                {deal?.parentName && (
                   <div className="text-sm text-muted-foreground mt-1 truncate">
-                    {deal?.cProjectName}
+                    {deal?.parentName}
                   </div>
                 )}
 
@@ -422,10 +432,11 @@ const DealsTable = ({
                   </div>
                 )}
 
-                {/* Created At */}
+                {/* When the meeting is */}
                 <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                   <Icon name="Calendar" size={12} />
-                  Created: {formatDate(deal?.createdAt)}
+                  {formatDate(deal?.dateStart)}
+                  {formatTime(deal?.dateStart) ? `, ${formatTime(deal?.dateStart)}` : ""}
                 </div>
               </div>
             </div>

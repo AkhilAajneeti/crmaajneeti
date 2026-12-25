@@ -44,9 +44,10 @@ const MeetingPage = () => {
   const [mode, setMode] = useState("view");
   const [limit, setLimit] = useState(20);
   const [page, setPage] = useState(1);
+  // Newest meeting date first by default; the table headers change it.
   const [sortConfig, setSortConfig] = useState({
-    key: "name",
-    direction: "asc",
+    key: "dateStart",
+    direction: "desc",
   });
   const [filters, setFilters] = useState({
     search: "",
@@ -61,7 +62,7 @@ const MeetingPage = () => {
   const canEditMeeting = canEdit("Meeting");
   const canDeleteMeeting = canDelete("Meeting");
   const canMassUpdateMeeting = canGlobal("massUpdatePermission") && canEditMeeting;
-  const { data, isLoading } = useAllMeetings({ limit, page, filters });
+  const { data, isLoading } = useAllMeetings({ limit, page, filters, sort: sortConfig });
 
   const leads = data?.list || [];
   const total = data?.total || [];
@@ -131,9 +132,12 @@ const MeetingPage = () => {
     try {
       await createMeeting(payload); // API
       queryClient.invalidateQueries(["meetings"]);
+      // Pick up its reminders now, not at the next 2-minute check.
+      queryClient.invalidateQueries({ queryKey: ["meeting-reminders"] });
       toast.success("Meeting created successfully");
     } catch (err) {
-      console.error("Meeting creationd failed", err);
+      console.error("Meeting creation failed", err);
+      toast.error("Meeting could not be created");
     }
   };
 
@@ -141,6 +145,7 @@ const MeetingPage = () => {
     if (!canEditMeeting) return;
     await updateMeeting(id, payload);
     queryClient.invalidateQueries(["meetings"]);
+    queryClient.invalidateQueries({ queryKey: ["meeting-reminders"] });
   };
 
   const handleDeleteMeeting = async (id) => {
@@ -223,7 +228,7 @@ const MeetingPage = () => {
     if (action === "mass-update") {
       if (!canMassUpdateMeeting) return;
       if (!selectedDeals.length) {
-        toast.error("Select at least one lead");
+        toast.error("Select at least one meeting");
         return;
       }
       navigate("/Meeting/mass-update");
@@ -233,7 +238,7 @@ const MeetingPage = () => {
     if (action === "delete") {
       if (!canDeleteMeeting) return;
       if (!selectedDeals.length) {
-        toast.error("Select at least one lead");
+        toast.error("Select at least one meeting");
         return;
       }
 
@@ -281,7 +286,7 @@ const MeetingPage = () => {
 
       await Promise.all(selectedDeals.map((id) => updateMeeting(id, payload)));
 
-      toast.success(`${selectedDeals.length} leads updated`, {
+      toast.success(`${selectedDeals.length} meeting${selectedDeals.length === 1 ? "" : "s"} updated`, {
         id: "bulk-update",
       });
 
@@ -395,8 +400,8 @@ const MeetingPage = () => {
         />
         <ConfirmDeleteModal
           open={showDeleteConfirm}
-          title="Delete Selected Leads"
-          description={`Are you sure you want to delete ${selectedDeals.length} lead(s)? This action cannot be undone.`}
+          title="Delete Selected Meetings"
+          description={`Are you sure you want to delete ${selectedDeals.length} meeting(s)? This action cannot be undone.`}
           onCancel={() => setShowDeleteConfirm(false)}
           onConfirm={handleConfirmBulkDelete}
         />

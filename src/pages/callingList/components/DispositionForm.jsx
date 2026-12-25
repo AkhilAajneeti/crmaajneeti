@@ -23,7 +23,7 @@ import { whatsappLink } from "../utils/whatsapp";
  */
 
 // Spec: "Follow-up, Interested and Proposal Shared must have a next call date,
-// at most 7 days ahead."
+// at most 7 days ahead." Qualified and In Process count as hot too.
 const needsNextDate = (status) => isHot(status);
 
 // Spec: "Every lead must end in one of two states: Closed - Won or Not

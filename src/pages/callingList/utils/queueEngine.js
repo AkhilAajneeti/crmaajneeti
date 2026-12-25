@@ -134,7 +134,9 @@ BUCKET_META[BACKLOG_BUCKET] = {
 // --- Status groups ---------------------------------------------------------
 // Lowercased substring matching, like the rest of the app: reps type status
 // values by hand and casing drifts ("Follow up" vs "Follow Up").
-const HOT_STATUSES = ["proposal shared", "follow up", "interested"];
+// Qualified and In Process are not named in the spec; the business placed
+// them with the hot leads (decision, Dec 2026).
+const HOT_STATUSES = ["proposal shared", "follow up", "interested", "qualified", "in process"];
 const UNREACHED_STATUSES = [
   "call not picked",
   "call not connecting",

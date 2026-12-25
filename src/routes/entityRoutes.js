@@ -1,14 +1,16 @@
-import AccountsPage from "pages/accounts";
-import DealsPage from "pages/deals";
-import ContactsPage from "pages/contacts";
-import TaskPage from "pages/tasks";
-import MeetingPage from "pages/meeting";
-import Attendance from "pages/attendance";
-import Profile from "pages/profile";
-import WorkPlace from "pages/workplaceNotes";
-import Complaints from "pages/complaints";
-import KnowledgeBase from "pages/knowledgeBase";
-import Settings from "pages/settings";
+import {
+  AccountsPage,
+  DealsPage,
+  ContactsPage,
+  TaskPage,
+  MeetingPage,
+  Attendance,
+  Profile,
+  WorkPlace,
+  Complaints,
+  KnowledgeBase,
+  Settings,
+} from "./lazyPages";
 
 // Registry of EspoCRM entity names (PascalCase, as the backend uses them)
 // to the frontend page that renders the list + drawer for that entity.

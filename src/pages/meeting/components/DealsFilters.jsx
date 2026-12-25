@@ -26,8 +26,11 @@ const DealsFilters = ({
     { value: "Held", label: "Held" },
     { value: "Not Held", label: "Not Held" }
   ];
+  // On the meeting date (dateStart), not when the record was created.
   const ACTIVITY_DATE_FILTERS = [
     { label: "Today", value: "today" },
+    { label: "Tomorrow", value: "tomorrow" },
+    { label: "Next 7 Days", value: "next7Days" },
     { label: "Yesterday", value: "yesterday" },
     { label: "Last 7 Days", value: "last7Days" },
 
@@ -189,7 +192,7 @@ const DealsFilters = ({
           value={filters?.dateType || ""}
           onChange={(value) =>
             handleFilterChange("dateType", value)}
-          placeholder="Filter by date"
+          placeholder="Meeting date"
           className="min-w-0"
         />
         {/* Date Range Inputs */}

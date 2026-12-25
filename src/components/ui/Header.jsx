@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import HeaderSnow, { isSnowSeason } from "../HeaderSnow";
+import { isChristmasSeason } from "../christmas/season";
+import LogoSantaHat from "../christmas/LogoSantaHat";
+import WalkingSanta from "../christmas/WalkingSanta";
 import Icon from "../AppIcon";
 import Button from "./Button";
 
@@ -130,6 +133,8 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
       <header className="app-header fixed top-0 right-0 h-16 bg-background border-b border-border z-40">
         {/* Winter only: snow falling behind the header content. */}
         {isSnowSeason() && <HeaderSnow />}
+        {/* Christmas only: Santa walking along the snow, behind the buttons. */}
+        {isChristmasSeason() && <WalkingSanta />}
         <div className="relative flex items-center justify-between h-full pl-3 pr-4 lg:pl-1.5 lg:pr-6">
           {/* Left Section - Mobile Menu & Logo */}
           <div className="flex items-center space-x-4">
@@ -176,12 +181,15 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
                 and account controls, and the mark already says the brand, so
                 the words were the part competing for width. Desktop shows the
                 full name in the sidebar's own header row. */}
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-mahroon-200 lg:hidden">
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-mahroon-200 lg:hidden">
               <img
                 src="/assets/images/aajneeti-favicon.png"
                 alt="Aajneeti Connect"
                 className="h-5 w-5 object-contain"
               />
+              {isChristmasSeason() && (
+                <LogoSantaHat className="-right-2.5 -top-3 h-[15px] w-[18px] rotate-[18deg]" />
+              )}
             </div>
 
           </div>

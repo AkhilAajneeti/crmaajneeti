@@ -163,18 +163,24 @@ export const CLEANUP_PAGE = 50;
  * Returns { list, total } — total is the size of the whole window.
  */
 export const fetchCleanupPage = async ({
-  fromDays,
-  toDays,
+  fromDays = null,
+  toDays = null,
+  status = null,
   ownerId = null,
   search = "",
   offset = 0,
 }) => {
   const now = Date.now();
-  const clauses = [
-    { type: "notIn", attribute: "status", value: CLOSED_FOR_QUEUE },
-    { type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(new Date(now - toDays * 86400000)) },
-    { type: "lessThan", attribute: "createdAt", value: toEspoUtc(new Date(now - fromDays * 86400000)) },
-  ];
+  const clauses = [{ type: "notIn", attribute: "status", value: CLOSED_FOR_QUEUE }];
+  // A status list (e.g. Future Prospect) is shown whatever its age; an age
+  // window (e.g. 90–180 days) covers every open status.
+  if (status) clauses.push({ type: "equals", attribute: "status", value: status });
+  if (toDays != null) {
+    clauses.push({ type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(new Date(now - toDays * 86400000)) });
+  }
+  if (fromDays != null) {
+    clauses.push({ type: "lessThan", attribute: "createdAt", value: toEspoUtc(new Date(now - fromDays * 86400000)) });
+  }
   if (ownerId) clauses.push({ type: "equals", attribute: "assignedUserId", value: ownerId });
 
   const q = String(search || "").trim();

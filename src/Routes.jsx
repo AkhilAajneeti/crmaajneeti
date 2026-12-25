@@ -1,37 +1,51 @@
-import React from "react";
+import React, { Suspense, useEffect } from "react";
 import { BrowserRouter, Routes as RouterRoutes, Route } from "react-router-dom";
 import ScrollToTop from "components/ScrollToTop";
+import MeetingReminders from "components/meetingReminders/MeetingReminders";
 import ErrorBoundary from "components/ErrorBoundary";
 import NotFound from "pages/NotFound";
-import Settings from "./pages/settings";
-import IntegrationsPage from "./pages/integrations";
-import DealsPage from "./pages/deals";
-import ContactsPage from "./pages/contacts";
-import LoginPage from "./pages/login";
-import AccountsPage from "./pages/accounts";
-import Dashboard from "./pages/dashboard";
-import Reports from "./pages/reports";
-import Activities from "./pages/activities";
-import Profile from "pages/profile";
-import Login from "./pages/login";
 import ProtectedRoute from "routes/ProtectedRoute";
-import CallingList from "pages/callingList";
 import EntityRouter from "routes/EntityRouter";
-import TaskPage from "pages/tasks";
-import MeetingPage from "pages/meeting";
-import CallPage from "./pages/call";
-import Pipeline from "pages/pipeline";
+import RouteFallback from "routes/RouteFallback";
+// Pages load on demand, each in its own chunk (see routes/lazyPages.js).
+import {
+  Settings,
+  IntegrationsPage,
+  DealsPage,
+  ContactsPage,
+  AccountsPage,
+  Dashboard,
+  Reports,
+  Activities,
+  Profile,
+  Login,
+  CallingList,
+  TaskPage,
+  MeetingPage,
+  CallPage,
+  Pipeline,
+  SalesTeam,
+  Attendance,
+  WorkPlace,
+  Complaints,
+  KnowledgeBase,
+  preloadPages,
+} from "routes/lazyPages";
 
-import SalesTeam from "pages/sales-team";
-import Attendance from "pages/attendance";
-import WorkPlace from "pages/workplaceNotes";
-import Complaints from "pages/complaints";
-import KnowledgeBase from "pages/knowledgeBase";
+const LoginPage = Login;
+
 const Routes = () => {
+  useEffect(() => {
+    preloadPages();
+  }, []);
+
   return (
     <BrowserRouter>
       <ErrorBoundary>
         <ScrollToTop />
+        {/* Meeting reminder pop-ups, on every page once signed in. */}
+        <MeetingReminders />
+        <Suspense fallback={<RouteFallback />}>
         <RouterRoutes>
           {/* Define your route here */}
           <Route path="/login" element={<Login />} />
@@ -229,6 +243,7 @@ const Routes = () => {
           />
           <Route path="*" element={<NotFound />} />
         </RouterRoutes>
+        </Suspense>
       </ErrorBoundary>
     </BrowserRouter>
   );

@@ -35,6 +35,14 @@ const WINDOWS = [
     toDays: 365,
     hint: "Mostly cold. Revive the few that are worth it; close the rest.",
   },
+  {
+    // Not part of the daily queue: parked for later, so reviewed here
+    // whatever their age.
+    key: "fp",
+    label: "Future Prospect",
+    status: "Future Prospect",
+    hint: "Parked for later. Check in from time to time — when one is ready, set a next call date and a hot status to bring it into the queue.",
+  },
 ];
 const ALL = "";
 
@@ -94,6 +102,7 @@ const CleanupDrive = ({ onOpenLead }) => {
         fetchCleanupPage({
           fromDays: win.fromDays,
           toDays: win.toDays,
+          status: win.status,
           ownerId: owner || null,
           search,
           offset: pageParam,
@@ -135,8 +144,9 @@ const CleanupDrive = ({ onOpenLead }) => {
           Cleanup drive
         </h2>
         <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-          Open leads older than 90 days, kept out of the daily queue. Decide for
-          each one: call it again, reassign it, or close it.
+          Leads kept out of the daily queue — open leads older than 90 days, and
+          Future Prospects. Decide for each one: call it again, reassign it, or
+          close it.
         </p>
 
         {/* Windows */}
@@ -234,7 +244,11 @@ const CleanupDrive = ({ onOpenLead }) => {
               <Icon name="CheckCircle2" size={22} />
             </span>
             <p className="text-sm font-medium text-foreground">
-              {search || owner ? "No leads match." : `Nothing open from ${win.label} ago.`}
+              {search || owner
+                ? "No leads match."
+                : win.status
+                  ? `No ${win.label} leads right now.`
+                  : `Nothing open from ${win.label} ago.`}
             </p>
           </div>
         ) : (
