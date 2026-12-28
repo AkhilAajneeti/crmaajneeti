@@ -1,6 +1,4 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import { isChristmasSeason } from "../christmas/season";
-import LogoSantaHat from "../christmas/LogoSantaHat";
 import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../AppIcon";
 import Button from "./Button";
@@ -210,10 +208,6 @@ const Sidebar = ({ isOpen = false, onClose }) => {
                   alt="Aajneeti Connect"
                   className="h-6 w-6 object-contain"
                 />
-                {/* Christmas only: a tiny Santa hat on the logo */}
-                {isChristmasSeason() && (
-                  <LogoSantaHat className="-right-3 -top-3.5 h-[17px] w-[20px] rotate-[18deg]" />
-                )}
               </div>
               {/* Stacked, not side by side. As an inline pill next to "CRM"
                   the attribution had roughly 90px to work with on a phone and

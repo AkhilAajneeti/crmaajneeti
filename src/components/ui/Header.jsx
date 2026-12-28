@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from "react";
+import HeaderSnow, { isSnowSeason } from "../HeaderSnow";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
-import HeaderSnow, { isSnowSeason } from "../HeaderSnow";
-import { isChristmasSeason } from "../christmas/season";
-import LogoSantaHat from "../christmas/LogoSantaHat";
-import WalkingSanta from "../christmas/WalkingSanta";
 import Icon from "../AppIcon";
 import Button from "./Button";
 
@@ -152,8 +149,6 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
       <header className="app-header fixed top-0 right-0 h-16 bg-background border-b border-border z-40">
         {/* Winter only: snow falling behind the header content. */}
         {isSnowSeason() && <HeaderSnow />}
-        {/* Christmas only: Santa walking along the snow, behind the buttons. */}
-        {isChristmasSeason() && <WalkingSanta />}
         <div className="relative flex items-center justify-between h-full pl-3 pr-4 lg:pl-1.5 lg:pr-6">
           {/* Left Section - Mobile Menu & Logo */}
           <div className="flex items-center space-x-4">
@@ -206,9 +201,6 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
                 alt="Aajneeti Connect"
                 className="h-5 w-5 object-contain"
               />
-              {isChristmasSeason() && (
-                <LogoSantaHat className="-right-2.5 -top-3 h-[15px] w-[18px] rotate-[18deg]" />
-              )}
             </div>
 
           </div>
