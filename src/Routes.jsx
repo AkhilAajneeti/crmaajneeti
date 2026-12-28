@@ -3,6 +3,7 @@ import { BrowserRouter, Routes as RouterRoutes, Route } from "react-router-dom";
 import ScrollToTop from "components/ScrollToTop";
 import MeetingReminders from "components/meetingReminders/MeetingReminders";
 import FollowUpReminders from "components/followUpReminders/FollowUpReminders";
+import OverdueReminder from "components/followUpReminders/OverdueReminder";
 import ErrorBoundary from "components/ErrorBoundary";
 import NotFound from "pages/NotFound";
 import ProtectedRoute from "routes/ProtectedRoute";
@@ -47,9 +48,10 @@ const Routes = () => {
         <ScrollToTop />
         {/* Reminder pop-ups on every page once signed in, top right under
             the header, stacked so they never overlap: follow-ups (assigned
-            rep, not admins) first, then meeting reminders. */}
+            rep, not admins) first, then the overdue ones, then meetings. */}
         <div className="pointer-events-none fixed right-3 top-20 z-[1000] flex flex-col items-end gap-3 sm:right-5">
           <FollowUpReminders />
+          <OverdueReminder />
           <MeetingReminders />
         </div>
         <Suspense fallback={<RouteFallback />}>

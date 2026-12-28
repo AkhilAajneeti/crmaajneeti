@@ -53,3 +53,7 @@ export const espoToLocalInput = (value) => {
     `T${pad(d.getHours())}:${pad(d.getMinutes())}`
   );
 };
+
+/** Today in the user's own calendar, "2026-12-28": a key for once-a-day things. */
+export const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

@@ -4,6 +4,7 @@
 // Shows leads whose follow-up is due today or already past, due-today first:
 // today is the bucket you can still make good on, overdue has already slipped.
 
+import { playChime } from "utils/softChime";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -57,45 +58,6 @@ const tintFor = (key) => {
 };
 
 const digitsOf = (phone) => String(phone ?? "").replace(/\D/g, "");
-
-/**
- * Two rising sine notes, ~0.4s, synthesised rather than loaded — a 10KB audio
- * file for 400ms of sound is not worth a network round trip.
- *
- * Everything is inside try/catch: autoplay policy blocks AudioContext until
- * the page has been interacted with, and a blocked chime must not take the
- * panel down with it.
- */
-const playChime = () => {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-
-    const ctx = new Ctx();
-    const gain = ctx.createGain();
-    gain.connect(ctx.destination);
-
-    // Short attack, longer decay — an abrupt gate on a sine clicks.
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
-
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.setValueAtTime(1175, ctx.currentTime + 0.18);
-    osc.connect(gain);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.42);
-    osc.onended = () => {
-      try {
-        ctx.close();
-      } catch {}
-    };
-  } catch {
-    // Blocked or unsupported — silence is an acceptable outcome.
-  }
-};
 
 // ---------------------------------------------------------------------------
 // Row

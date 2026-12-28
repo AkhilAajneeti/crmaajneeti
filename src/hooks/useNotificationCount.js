@@ -11,5 +11,8 @@ export const useNotificationCount = () => {
     // 360/hour per person, by far the chattiest thing in the app — for a
     // number that changes a handful of times a day.
     refetchInterval: 30000,
+    // Also while the user is in another tab or app: that is when the sound for
+    // a new notification is needed most.
+    refetchIntervalInBackground: true,
   });
 };

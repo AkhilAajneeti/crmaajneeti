@@ -10,7 +10,7 @@ import NotificationDropdown from "components/NotificationDropdown";
 import { useNotification } from "NotificationContext";
 import { useNotificationCount } from "hooks/useNotificationCount";
 import { useQueryClient } from "@tanstack/react-query";
-import { playChime } from "utils/softChime";
+import { playChimeOnce } from "utils/softChime";
 import Avatar from "react-avatar";
 import { Link } from "react-router-dom";
 import { clearLeadsCache } from "services/leads.service";
@@ -136,7 +136,7 @@ const Header = ({ onMenuToggle, isSidebarOpen = false }) => {
   useEffect(() => {
     const n = Number(data);
     if (data == null || !Number.isFinite(n)) return;
-    if (lastUnreadCount !== null && n > lastUnreadCount) playChime();
+    if (lastUnreadCount !== null && n > lastUnreadCount) playChimeOnce(`bell:${n}`);
     lastUnreadCount = n;
   }, [data]);
   return (

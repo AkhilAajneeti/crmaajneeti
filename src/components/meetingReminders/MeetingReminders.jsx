@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import Icon from "components/AppIcon";
+import { AnimatePresence } from "framer-motion";
+import ReminderToast, { ToastButton, ToastRow } from "components/reminders/ReminderToast";
 import { fetchMeetingsForReminders } from "services/meeting.service";
 import { fetchServerPopups, removeServerPopup } from "services/popupNotifications.service";
 import { parseEspoUtc } from "utils/espoDate";
 import { normaliseReminders } from "./reminderOptions";
-import { playChime } from "utils/softChime";
+import { playChimeOnce } from "utils/softChime";
+import { askNotifyPermission, notifyInBackground } from "utils/osNotify";
 
 /**
  * Meeting (and call) reminder pop-ups, app-wide: a card with the meeting, a
@@ -24,10 +25,13 @@ import { playChime } from "utils/softChime";
  *           next two days and sets a timer for each Popup reminder. After an
  *           outage the server list is tried again and takes over.
  *
- * - Shown once. "Got it" is remembered (localStorage) and closes the same
- *   card in every open tab.
+ * - Stays until it is answered: a missed meeting costs more than a card on
+ *   the screen. "Got it" (or the ✕) is remembered (localStorage) and closes
+ *   the same card in every open tab.
  * - A reminder missed while the app was closed still shows if it is less
  *   than 15 minutes late and the meeting has not ended.
+ * - While the CRM is in a background tab a Windows / macOS notification comes
+ *   with it, if the user allowed those.
  * - Works while the CRM is open in a tab; EspoCRM's own reminders (email,
  *   its web app) are unaffected.
  */
@@ -58,8 +62,6 @@ const markDone = (key) => {
   }
 };
 
-// --- soft chime: utils/softChime -------------------------------------------
-
 // --- formatting -------------------------------------------------------------
 const timeOf = (d) =>
   d ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
@@ -84,85 +86,6 @@ const getUserId = () => {
   } catch {
     return null;
   }
-};
-
-// --- one card -------------------------------------------------------------------
-const ReminderCard = ({ item, onDone, onOpen }) => {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
-
-  return (
-    <motion.div
-      layout
-      role="alertdialog"
-      aria-label={`Reminder: ${item.name}`}
-      initial={{ opacity: 0, y: -16, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 40 }}
-      transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className="pointer-events-auto w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
-    >
-      <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-rose-500 to-primary" />
-      <div className="p-4">
-        <div className="flex items-start gap-3">
-          <motion.span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300"
-            animate={{ rotate: [0, -14, 12, -8, 6, 0] }}
-            transition={{ duration: 0.9, repeat: 2, repeatDelay: 1.4 }}
-          >
-            <Icon name="BellRing" size={20} />
-          </motion.span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300">
-              {item.start ? headline(item.start, now, item.entityType === "Call" ? "Call" : "Meeting") : "Reminder"}
-            </p>
-            <p className="mt-0.5 truncate text-[15px] font-semibold text-foreground" title={item.name}>
-              {item.name || "Meeting"}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-              <Icon name={item.entityType === "Call" ? "Phone" : "Clock"} size={13} />
-              {timeOf(item.start)}
-              {item.end ? ` – ${timeOf(item.end)}` : ""}
-              {item.parentName ? ` · with ${item.parentName}` : ""}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-end gap-2">
-          {item.joinUrl && (
-            <a
-              href={item.joinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <Icon name="Video" size={14} />
-              Join
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => onOpen(item)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            <Icon name="ExternalLink" size={14} />
-            Open
-          </button>
-          <button
-            type="button"
-            onClick={() => onDone(item)}
-            autoFocus
-            className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors hover:brightness-110"
-          >
-            Got it
-          </button>
-        </div>
-      </div>
-    </motion.div>
-  );
 };
 
 // --- watcher ---------------------------------------------------------------------
@@ -206,10 +129,32 @@ const MeetingReminders = () => {
     retry: 1,
   });
 
+  // Asked here for the whole app: this component runs for everyone signed in.
+  useEffect(() => (userId ? askNotifyPermission() : undefined), [userId]);
+
+  // "in 10 min" has to keep counting while a card is held open.
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active.length) return undefined;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, [active.length]);
+
+  const openRef = useRef(null);
   const show = useCallback((item) => {
     if (readDone()[item.key] || shown.current.has(item.key)) return;
     shown.current.add(item.key);
-    playChime();
+    playChimeOnce(item.key);
+    const label = item.entityType === "Call" ? "Call" : "Meeting";
+    notifyInBackground({
+      title: item.start ? headline(item.start, Date.now(), label) : `${label} reminder`,
+      body: [item.name, timeOf(item.start), item.parentName && `with ${item.parentName}`]
+        .filter(Boolean)
+        .join(" • "),
+      tag: item.key,
+      onClick: () => openRef.current?.(item),
+    });
     setActive((list) => [...list, item]);
   }, []);
 
@@ -317,16 +262,65 @@ const MeetingReminders = () => {
     navigate(item.entityType === "Call" ? "/call" : `/Meeting/view/${item.id}`);
   };
 
+  openRef.current = open;
+
+  const many = active.length > 1;
+  const labelOf = (item) => (item.entityType === "Call" ? "Call" : "Meeting");
+  const whenOf = (item) => (item.start ? headline(item.start, now, labelOf(item)) : "Reminder");
+  const detail = (item) =>
+    [
+      // In a list there is only room for the start.
+      `${timeOf(item.start)}${item.end && !many ? ` \u2013 ${timeOf(item.end)}` : ""}`,
+      item.parentName && `with ${item.parentName}`,
+    ]
+      .filter(Boolean)
+      .join(" \u2022 ");
+  const [first] = active;
+
   return (
-    <div
-      aria-live="assertive"
-      // Placed by the stack in Routes.jsx (top right, under the header).
-      className="pointer-events-none flex flex-col items-end gap-3"
-    >
+    <div aria-live="assertive">
       <AnimatePresence>
-        {active.map((item) => (
-          <ReminderCard key={item.key} item={item} onDone={done} onOpen={open} />
-        ))}
+        {first && (
+          <ReminderToast
+            kind="meeting"
+            icon="CalendarClock"
+            title={many ? `${active.length} reminders` : whenOf(first)}
+            summary={active.map((x) => x.name || labelOf(x)).join(", ")}
+            startOpen={!many}
+            resetKey={active.map((x) => x.key).join("|")}
+            onClose={() => active.forEach(done)}
+            autoClose={false}
+            actions={
+              many ? null : (
+                <>
+                  <ToastButton onClick={() => done(first)}>Got it</ToastButton>
+                  <ToastButton onClick={() => open(first)}>Open</ToastButton>
+                  {first.joinUrl && (
+                    <ToastButton as="a" href={first.joinUrl} target="_blank" rel="noopener noreferrer">
+                      Join
+                    </ToastButton>
+                  )}
+                </>
+              )
+            }
+          >
+            {active.map((item) => (
+              <ToastRow
+                key={item.key}
+                title={item.name || labelOf(item)}
+                detail={detail(item)}
+                chip={
+                  many && item.start
+                    ? { text: whenOf(item).replace(/^(Meeting|Call) /, ""), tone: "green" }
+                    : null
+                }
+                onOpen={() => open(item)}
+              >
+                {many && <ToastButton onClick={() => done(item)}>Got it</ToastButton>}
+              </ToastRow>
+            ))}
+          </ReminderToast>
+        )}
       </AnimatePresence>
     </div>
   );
