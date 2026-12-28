@@ -10,11 +10,48 @@
   <link rel="icon" href="/assets/images/aajneeti-favicon.png" />
   <link rel="manifest" href="/manifest.json" />
 
+  <!-- Fonts load beside the page, never in front of it: as @imports in the
+       stylesheet they held back the first paint until Google answered. Text
+       shows in the system font until they arrive.
+       Inter: the app. JetBrains Mono: ids and codes. Playfair + Cormorant:
+       the festival greeting. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" media="print" onload="this.media='all'"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap" />
   </head>
 
 <body>
   <noscript>You need to enable JavaScript to run this app.</noscript>
-  <div class="dhiwise-code" id="root"></div>
+  <div class="dhiwise-code" id="root">
+    <!-- Shown until React takes over #root, so a slow phone sees the logo and
+         not a white page. Same look as routes/RouteFallback.jsx, which follows
+         it. Styled inline: a <style> block here breaks the Vite build. -->
+    <div id="splash" role="status" aria-label="Loading"
+      style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FEF9F0">
+      <div style="position:relative;width:56px;height:56px">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke-width="3">
+          <circle cx="28" cy="28" r="26.5" stroke="#EEDCC0" />
+          <path d="M9.3 9.3a26.5 26.5 0 0 1 37.4 0" stroke="#8C1226">
+            <animateTransform attributeName="transform" type="rotate" from="0 28 28" to="360 28 28" dur="1s"
+              repeatCount="indefinite" />
+          </path>
+        </svg>
+        <img src="/assets/images/aajneeti-favicon.png" alt="" width="26" height="26"
+          style="position:absolute;left:15px;top:15px;object-fit:contain" />
+      </div>
+    </div>
+  </div>
+  <script>
+    // Dark mode: same key as utils/darkMode.js.
+    try {
+      if (localStorage.getItem("color_mode") === "dark") {
+        document.getElementById("splash").style.background = "#131112";
+        document.querySelector("#splash circle").setAttribute("stroke", "#2E2A2B");
+        document.querySelector("#splash path").setAttribute("stroke", "#E04A5F");
+      }
+    } catch (e) { }
+  </script>
   <script type="module" src="/src/index.jsx"></script>
 </body>
 

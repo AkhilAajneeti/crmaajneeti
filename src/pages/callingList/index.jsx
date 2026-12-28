@@ -457,9 +457,18 @@ const CallingList = () => {
   if (isLoading) {
     return (
       <Shell {...shellProps}>
-        <div className="space-y-4">
-          <div className="h-28 animate-pulse rounded-2xl bg-muted" />
-          <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+        {/* Same columns and heights as the start screen below, so nothing
+            jumps under the pointer when the queue arrives. */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-6">
+          <div className="min-w-0 space-y-4">
+            <BetaNotice />
+            <div className="h-[394px] animate-pulse rounded-2xl bg-muted sm:h-[225px]" />
+            <div className="h-[515px] animate-pulse rounded-2xl bg-muted sm:h-[527px]" />
+          </div>
+          <div className="min-w-0 space-y-4">
+            <div className="h-[376px] animate-pulse rounded-2xl bg-muted" />
+            <div className="h-[390px] animate-pulse rounded-2xl bg-muted" />
+          </div>
         </div>
       </Shell>
     );

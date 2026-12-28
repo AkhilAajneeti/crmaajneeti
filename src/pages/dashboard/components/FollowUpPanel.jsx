@@ -238,10 +238,34 @@ const AlertRow = ({ lead, isDueToday, canSeePhone, onOpen }) => {
 // Panel
 // ---------------------------------------------------------------------------
 
+// The panel sits above everything else on the dashboard and its data arrives
+// last, so it used to push the whole page down. Its height from the previous
+// visit is held open while loading; nothing is reserved for someone who had no
+// follow-ups last time.
+const HEIGHT_KEY = "followup_panel_height";
+const readHeight = () => {
+  try {
+    const { h, w } = JSON.parse(localStorage.getItem(HEIGHT_KEY)) || {};
+    // Rows wrap differently on another screen width.
+    return Math.abs(w - window.innerWidth) < 80 ? Number(h) || 0 : 0;
+  } catch {
+    return 0;
+  }
+};
+const saveHeight = (h) => {
+  try {
+    localStorage.setItem(HEIGHT_KEY, JSON.stringify({ h, w: window.innerWidth }));
+  } catch {
+    // storage blocked: the panel simply appears when ready, as before
+  }
+};
+
 const FollowUpPanel = () => {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const { dueToday, overdue, total, dataUpdatedAt } = useFollowUpAlerts();
+  const { dueToday, overdue, total, dataUpdatedAt, isLoading } = useFollowUpAlerts();
+  const panelRef = useRef(null);
+  const [reserved] = useState(readHeight);
 
   // Dismissal is per-visit by design: component state, not storage. Work that
   // is still overdue tomorrow morning should not stay hidden because someone
@@ -271,6 +295,20 @@ const FollowUpPanel = () => {
     playChime();
   }, [total, isDismissed]);
 
+  useEffect(() => {
+    if (isLoading || isDismissed || !dataUpdatedAt) return;
+    saveHeight(total === 0 ? 0 : panelRef.current?.offsetHeight || 0);
+  }, [isLoading, isDismissed, dataUpdatedAt, total, rows.length]);
+
+  if (isLoading && reserved > 0) {
+    return (
+      <div
+        aria-hidden="true"
+        className="animate-pulse rounded-2xl bg-muted"
+        style={{ height: reserved }}
+      />
+    );
+  }
   if (isDismissed || total === 0) return null;
 
   const updatedAt = dataUpdatedAt
@@ -296,6 +334,7 @@ const FollowUpPanel = () => {
 
   return (
     <motion.section
+      ref={panelRef}
       {...entrance}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
       aria-label="Follow-ups that need attention"
