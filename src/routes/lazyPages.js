@@ -9,7 +9,7 @@ const RELOAD_KEY = "chunk_reload_at";
 // After a new deploy, an open tab may ask for an old chunk file that no longer
 // exists. Retry once, then reload the page (at most once a minute) so the tab
 // picks up the new build instead of showing an error screen.
-const lazyPage = (factory) =>
+export const lazyPage = (factory) =>
   lazy(() =>
     factory()
       .catch(() => new Promise((r) => setTimeout(r, 800)).then(factory))

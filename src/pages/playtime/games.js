@@ -1,9 +1,10 @@
-import { lazy } from "react";
+import { lazyPage } from "routes/lazyPages";
 import { LightCover, TowerCover, WordCover } from "./components/GameCovers";
 
 /**
  * The games on the Playtime page. Each one's code is a separate small file
- * that downloads only when that game is opened.
+ * that downloads only when that game is opened (lazyPage also recovers when a
+ * new deploy has replaced that file while the tab was open).
  *   bestLabel(n) – how its stored best reads on the card
  */
 export const GAMES = [
@@ -14,7 +15,7 @@ export const GAMES = [
     goal: "Turn the cables until every desk has power.",
     length: "A few minutes a level",
     Cover: LightCover,
-    Component: lazy(() => import("./games/LightTheOffice")),
+    Component: lazyPage(() => import("./games/LightTheOffice")),
     bestLabel: (n) => `${n} ${n === 1 ? "level" : "levels"} done`,
     rules: [
       "Click or tap a tile to give it a quarter turn.",
@@ -34,7 +35,7 @@ export const GAMES = [
     goal: "Find the office words hidden among the letters.",
     length: "2 to 3 minutes a level",
     Cover: WordCover,
-    Component: lazy(() => import("./games/WordHunt")),
+    Component: lazyPage(() => import("./games/WordHunt")),
     bestLabel: (n) => `${n} ${n === 1 ? "level" : "levels"} done`,
     rules: [
       "Drag across a word to highlight it, or tap its first and last letter.",
@@ -54,7 +55,7 @@ export const GAMES = [
     goal: "Stack department on department and build the company's headquarters.",
     length: "About a minute a round",
     Cover: TowerCover,
-    Component: lazy(() => import("./games/OfficeTower")),
+    Component: lazyPage(() => import("./games/OfficeTower")),
     bestLabel: (n) => `Best ${n} ${n === 1 ? "floor" : "floors"}`,
     rules: [
       "Click or tap to drop the floor the crane is carrying.",
