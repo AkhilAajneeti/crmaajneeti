@@ -2,12 +2,13 @@
 // the server.
 const KEY = "playtime_best_v1";
 
-const storageKey = () => {
+/** Storage key for `name`, separate for each signed-in user. */
+export const storageKey = (name = KEY) => {
   try {
     const user = JSON.parse(localStorage.getItem("login_object") || "{}");
-    return `${KEY}:${user?.id || "guest"}`;
+    return `${name}:${user?.id || "guest"}`;
   } catch {
-    return `${KEY}:guest`;
+    return `${name}:guest`;
   }
 };
 

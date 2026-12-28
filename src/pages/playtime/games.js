@@ -21,7 +21,7 @@ export const GAMES = [
       "Click or tap a tile to give it a quarter turn.",
       "Power starts at the yellow bolt and runs through cables that meet.",
       "Light every tile to finish. Fewer moves earn more stars.",
-      "Everyone gets the same boards, so you can compare moves.",
+      "Every board is new. Shuffle swaps this one for another.",
     ],
     keys: [
       { keys: ["←", "↑", "↓", "→"], does: "Move between tiles" },
@@ -32,7 +32,7 @@ export const GAMES = [
     id: "words",
     name: "Word Hunt",
     kind: "Word puzzle",
-    goal: "Find the office words hidden among the letters.",
+    goal: "Find the words hidden among the letters. New words every time.",
     length: "2 to 3 minutes a level",
     Cover: WordCover,
     Component: lazyPage(() => import("./games/WordHunt")),
@@ -41,7 +41,7 @@ export const GAMES = [
       "Drag across a word to highlight it, or tap its first and last letter.",
       "Words run across, down and diagonally. From level 7 some run backwards.",
       "Stuck? Hint circles the first letter of a word you have not found.",
-      "Everyone gets the same boards, so you can compare times.",
+      "Every board is new. Shuffle swaps this one for another.",
     ],
     keys: [
       { keys: ["←", "↑", "↓", "→"], does: "Move" },
@@ -62,6 +62,7 @@ export const GAMES = [
       "Anything hanging over the edge breaks off, so the next floor is narrower.",
       "Three perfect drops in a row win some width back.",
       "Miss the tower completely and the round is over.",
+      "Each round brings a new mix of departments, skyline and weather.",
     ],
     keys: [
       { keys: ["Space"], does: "Drop the floor" },

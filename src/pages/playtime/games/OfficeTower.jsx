@@ -5,6 +5,7 @@ import {
   prefersReducedMotion,
   rand,
   roundRect,
+  shuffled,
   useGame,
   useGameLoop,
 } from "../useGame";
@@ -13,6 +14,7 @@ import {
  * Timing game: a crane swings each department's floor over the tower; drop it
  * so it lines up. Whatever hangs over the edge breaks off, so the tower gets
  * narrower with every sloppy drop. The day passes as the building grows.
+ * Every round has its own mix of departments, skyline and weather.
  */
 
 const W = 480;
@@ -25,8 +27,8 @@ const GROUND = H - 64;
 const SWING_GAP = 46; // how high above the tower the crane carries a floor
 const FONT = "Inter, system-ui, sans-serif";
 
+const RECEPTION = { name: "Reception", wall: "#b8324f" };
 const DEPARTMENTS = [
-  { name: "Reception", wall: "#b8324f" },
   { name: "Sales", wall: "#e2873b" },
   { name: "Support", wall: "#2f9e8f" },
   { name: "HR", wall: "#c95d8b" },
@@ -36,21 +38,85 @@ const DEPARTMENTS = [
   { name: "Design", wall: "#a65fc0" },
   { name: "Pantry", wall: "#6fa852" },
   { name: "Legal", wall: "#7a6a5e" },
+  { name: "Nap room", wall: "#7f8fd8" },
+  { name: "Chai corner", wall: "#c07a3e" },
+  { name: "Gym", wall: "#d9544a" },
+  { name: "Library", wall: "#8a5a3c" },
+  { name: "Research", wall: "#3f93b8" },
+  { name: "Training", wall: "#d4a02f" },
+  { name: "Admin", wall: "#5c7f86" },
+  { name: "Studio", wall: "#d3608f" },
+  { name: "Finance", wall: "#3f8f5f" },
+  { name: "Game zone", wall: "#7a52c9" },
+  { name: "Cafe", wall: "#b86a4a" },
 ];
 
-// Morning → noon → dusk → night, reached at the given floor count.
-const SKIES = [
-  { at: 0, top: [126, 200, 238], bottom: [255, 234, 196] },
-  { at: 10, top: [96, 178, 232], bottom: [214, 240, 250] },
-  { at: 22, top: [104, 62, 122], bottom: [247, 148, 102] },
-  { at: 34, top: [14, 18, 48], bottom: [62, 52, 104] },
+// Each round is set in one of these. Only the look differs, never the
+// difficulty, so best scores stay comparable. `skies` are the colours reached
+// at a given floor count; stars and moon come out over 12 floors from `dusk`.
+const NIGHT = { at: 34, top: [14, 18, 48], bottom: [62, 52, 104] };
+const SCENES = [
+  {
+    title: "Kite season",
+    falls: "kites",
+    dusk: 22,
+    grass: "#7fae66",
+    tree: ["#5d9450", "#7bb566"],
+    skies: [
+      { at: 0, top: [126, 200, 238], bottom: [255, 234, 196] },
+      { at: 10, top: [96, 178, 232], bottom: [214, 240, 250] },
+      { at: 22, top: [104, 62, 122], bottom: [247, 148, 102] },
+      NIGHT,
+    ],
+  },
+  {
+    title: "Monsoon day",
+    falls: "rain",
+    noSun: true,
+    dusk: 22,
+    grass: "#5f9a5c",
+    tree: ["#3f7d48", "#5a9c5c"],
+    skies: [
+      { at: 0, top: [112, 146, 172], bottom: [198, 214, 218] },
+      { at: 10, top: [90, 120, 152], bottom: [172, 194, 206] },
+      { at: 22, top: [66, 68, 104], bottom: [158, 132, 148] },
+      NIGHT,
+    ],
+  },
+  {
+    title: "Winter morning",
+    falls: "snow",
+    dusk: 22,
+    grass: "#eef4f8",
+    tree: ["#86a894", "#f7fbfd"],
+    skies: [
+      { at: 0, top: [168, 206, 232], bottom: [250, 238, 232] },
+      { at: 10, top: [138, 188, 226], bottom: [230, 240, 248] },
+      { at: 22, top: [122, 100, 156], bottom: [246, 182, 164] },
+      NIGHT,
+    ],
+  },
+  {
+    title: "Diwali evening",
+    falls: "fireworks",
+    noSun: true,
+    dusk: 2,
+    grass: "#4f7d58",
+    tree: ["#3d6b4c", "#548a5e"],
+    skies: [
+      { at: 0, top: [84, 50, 118], bottom: [250, 156, 104] },
+      { at: 10, top: [44, 32, 88], bottom: [176, 86, 116] },
+      { at: 20, top: [20, 20, 58], bottom: [90, 56, 114] },
+      NIGHT,
+    ],
+  },
 ];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const skyAt = (floors) => {
+const skyAt = (skies, floors) => {
   let i = 0;
-  while (SKIES[i + 1] && SKIES[i + 1].at <= floors) i += 1;
-  const from = SKIES[i];
-  const to = SKIES[i + 1] || from;
+  while (skies[i + 1] && skies[i + 1].at <= floors) i += 1;
+  const from = skies[i];
+  const to = skies[i + 1] || from;
   const t = to === from ? 0 : (floors - from.at) / (to.at - from.at);
   return { top: mix(from.top, to.top, t), bottom: mix(from.bottom, to.bottom, t) };
 };
@@ -62,8 +128,8 @@ const shade = (hex, by) => {
   return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
 };
 
-const makeFloor = (index, x, w) => ({
-  ...DEPARTMENTS[index % DEPARTMENTS.length],
+const makeFloor = (department, x, w) => ({
+  ...department,
   x,
   w,
   lit: Array.from({ length: 12 }, () => Math.random() < 0.72),
@@ -80,17 +146,32 @@ const makeScenery = () => ({
     v: rand(4, 13),
   })),
   stars: Array.from({ length: 60 }, () => ({ x: rand(0, W), y: rand(0, H * 0.8), r: rand(0.6, 1.6) })),
+  // Rain, snow or kites; `z` is nearness (0 far, 1 near).
+  bits: Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), z: Math.random(), p: rand(0, 6) })),
+  bursts: [],
+  burstIn: 0.4,
 });
+
+let lastScene = null;
+const pickScene = () => {
+  lastScene = shuffled(SCENES.filter((k) => k !== lastScene))[0];
+  return lastScene;
+};
 
 const newRound = () => {
   const x = (W - START_W) / 2;
+  const scene = pickScene();
+  const order = shuffled(DEPARTMENTS);
+  const fromLeft = Math.random() < 0.5;
   return {
-    floors: [makeFloor(0, x, START_W)],
-    crane: { x: 30, w: START_W, dir: 1 },
-    next: makeFloor(1, 0, START_W),
+    scene,
+    order, // the departments of this round, bottom to top
+    floors: [makeFloor(RECEPTION, x, START_W)],
+    crane: { x: fromLeft ? 30 : W - START_W - 30, w: START_W, dir: fromLeft ? 1 : -1 },
+    next: makeFloor(order[0], 0, START_W),
     falling: null, // the floor on its way down
     debris: [],
-    words: [],
+    words: [{ text: scene.title, x: W / 2, y: 190, color: "#ffffff", size: 26, age: -0.6 }],
     rings: [],
     dust: [],
     streak: 0,
@@ -164,7 +245,7 @@ const land = (s) => {
   }
   const n = scoreOf(s);
   if (n % 10 === 0) say(s, `${n} floors!`, W / 2, y - 62, "#ffffff", 28);
-  s.next = makeFloor(s.floors.length, 0, placed.w);
+  s.next = makeFloor(s.order[(s.floors.length - 1) % s.order.length], 0, placed.w);
   s.crane = { x: s.crane.dir > 0 ? -placed.w * 0.4 : W - placed.w * 0.6, w: placed.w, dir: s.crane.dir > 0 ? 1 : -1 };
 };
 
@@ -260,11 +341,101 @@ const cloud = (ctx, x, y, s) => {
   ctx.fill();
 };
 
+const kite = (ctx, x, y, size, color, sway) => {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(0.35 + sway * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(0, size);
+  ctx.quadraticCurveTo(sway * 9, size * 1.8, sway * -5, size * 2.8);
+  ctx.strokeStyle = "rgba(60,34,48,0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  quad(ctx, [[0, -size], [size * 0.8, 0], [0, size], [-size * 0.8, 0]], color);
+  quad(ctx, [[0, -size], [size * 0.8, 0], [0, size]], "rgba(255,255,255,0.28)");
+  ctx.restore();
+};
+
+const KITES = ["#e8425f", "#ffb63c", "#7a52c9", "#2f9e8f"];
+const SPARKS = ["#ffd34d", "#ff7d9c", "#7fe3ff", "#b7f08a", "#ffb06b"];
+
+// What the sky is doing, in screen space behind the tower.
+const drawWeather = (ctx, s, scenery, dt, night) => {
+  const { falls } = s.scene;
+  if (falls === "kites") {
+    ctx.globalAlpha = 1 - night;
+    KITES.forEach((color, i) => {
+      const k = scenery.bits[i];
+      k.x += (8 + k.z * 10) * dt;
+      if (k.x > W + 40) k.x = -40;
+      const sway = Math.sin(s.time * 1.6 + k.p);
+      kite(ctx, k.x, 70 + i * 62 + sway * 9, 11 + k.z * 7, color, sway);
+    });
+  } else if (falls === "fireworks") {
+    scenery.burstIn -= dt;
+    if (dt > 0 && scenery.burstIn <= 0) {
+      scenery.burstIn = rand(0.7, 1.5);
+      scenery.bursts.push({
+        x: rand(50, W - 50),
+        y: rand(50, 250),
+        r: rand(34, 66),
+        color: SPARKS[Math.floor(rand(0, SPARKS.length))],
+        age: 0,
+      });
+    }
+    for (const b of scenery.bursts) {
+      b.age += dt;
+      const out = 1 - (1 - Math.min(1, b.age / 0.7)) ** 3;
+      ctx.globalAlpha = Math.max(0, 1 - b.age / 1.4);
+      ctx.fillStyle = b.color;
+      for (let i = 0; i < 28; i += 1) {
+        const a = (i / 14) * Math.PI * 2 + (i > 13 ? 0.22 : 0);
+        const d = b.r * out * (i > 13 ? 0.58 : 1);
+        ctx.beginPath();
+        ctx.arc(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d + b.age * b.age * 16, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    scenery.bursts = scenery.bursts.filter((b) => b.age < 1.4);
+  } else if (falls === "rain") {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.4;
+    for (const d of scenery.bits) {
+      const v = 380 + d.z * 320;
+      d.y += v * dt;
+      d.x -= v * 0.16 * dt;
+      if (d.y > H) {
+        d.y = -20;
+        d.x = rand(0, W + 90);
+      }
+      ctx.globalAlpha = 0.16 + d.z * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 2.4 - d.z, d.y + 13 + d.z * 7);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = "#ffffff";
+    for (const d of scenery.bits) {
+      d.y += (24 + d.z * 38) * dt;
+      if (d.y > H) {
+        d.y = -6;
+        d.x = rand(0, W);
+      }
+      ctx.globalAlpha = 0.45 + d.z * 0.5;
+      ctx.beginPath();
+      ctx.arc(d.x + Math.sin(s.time + d.p) * 10, d.y, 1.2 + d.z * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+};
+
 const draw = (ctx, s, scenery, dt) => {
   // The sky follows the camera, so it changes smoothly rather than per floor.
   const height = Math.max(0, (s.camera + (GROUND - H * 0.56)) / FLOOR);
-  const sky = skyAt(Math.min(height, 40));
-  const night = clamp((height - 22) / 12, 0, 1);
+  const sky = skyAt(s.scene.skies, Math.min(height, 40));
+  const night = clamp((height - s.scene.dusk) / 12, 0, 1);
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, rgb(sky.top));
   g.addColorStop(1, rgb(sky.bottom));
@@ -286,7 +457,7 @@ const draw = (ctx, s, scenery, dt) => {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-  if (night < 0.35) {
+  if (night < 0.35 && !s.scene.noSun) {
     ctx.globalAlpha = 1 - night / 0.35;
     ctx.beginPath();
     ctx.arc(388, 104 + height * 9, 30, 0, Math.PI * 2);
@@ -308,12 +479,14 @@ const draw = (ctx, s, scenery, dt) => {
     cloud(ctx, c.x, c.y + s.camera * 0.7, c.s);
   }
 
+  drawWeather(ctx, s, scenery, dt, night);
+
   ctx.save();
   ctx.translate(0, s.camera);
 
   // Street
   if (s.camera < 140) {
-    ctx.fillStyle = "#7fae66";
+    ctx.fillStyle = s.scene.grass;
     ctx.fillRect(0, GROUND, W, 14);
     ctx.fillStyle = "#4a4450";
     ctx.fillRect(0, GROUND + 14, W, 200);
@@ -324,11 +497,11 @@ const draw = (ctx, s, scenery, dt) => {
       ctx.fillRect(x - 2.5, GROUND - 14, 5, 16);
       ctx.beginPath();
       ctx.arc(x, GROUND - 24, 15, 0, Math.PI * 2);
-      ctx.fillStyle = "#5d9450";
+      ctx.fillStyle = s.scene.tree[0];
       ctx.fill();
       ctx.beginPath();
       ctx.arc(x - 5, GROUND - 29, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#7bb566";
+      ctx.fillStyle = s.scene.tree[1];
       ctx.fill();
     }
   }
@@ -430,7 +603,11 @@ const OfficeTower = ({ game, onExit }) => {
   const playing = round.status === "playing";
 
   const start = () => {
-    state.current = newRound();
+    // The first round is the one already on show behind the Play button.
+    if (round.status !== "ready") {
+      state.current = newRound();
+      scenery.current = makeScenery();
+    }
     round.start();
   };
 

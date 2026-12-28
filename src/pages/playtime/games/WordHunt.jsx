@@ -1,29 +1,38 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import GameLayout, { SideButton, StageButton, StageOverlay } from "../components/GameLayout";
-import { readBest, saveBest } from "../bestScores";
-import { clamp, seeded } from "../useGame";
+import { readBest, saveBest, storageKey } from "../bestScores";
+import { clamp, newSeed, seeded, shuffled } from "../useGame";
 
 /**
  * Word search on a notepad: office words are hidden among the letters, and
  * the player marks them with a highlighter. One SVG; the only thing that runs
  * by itself is a one-second clock.
  *
- * Boards are built from the level number, so everyone gets the same ones.
+ * Every board is new: a random theme and random words each time, steering
+ * away from what this player has just had. The level only sets how hard it is.
  */
 
 const THEMES = [
-  ["Sales floor", "TARGET QUOTA PIPELINE CLIENT PITCH DISCOUNT INVOICE REFERRAL REVENUE BONUS DEAL FOLLOWUP"],
-  ["Chai break", "SAMOSA BISCUIT GINGER CARDAMOM KETTLE SUGAR MASALA PAKORA TOAST COFFEE SNACK FRIENDS"],
-  ["Meeting room", "AGENDA MINUTES WHITEBOARD PROJECTOR MARKER SPEAKER NOTES DEADLINE FEEDBACK SCHEDULE INVITE PLAN"],
-  ["On your desk", "STAPLER NOTEBOOK KEYBOARD MONITOR CALENDAR LAPTOP CHARGER PENCIL HEADSET FOLDER MOUSE PLANT"],
-  ["Marketing", "CAMPAIGN HASHTAG BRAND LOGO SLOGAN BANNER AUDIENCE TRENDING CONTENT VIRAL BILLBOARD REACH"],
-  ["IT support", "PASSWORD ROUTER BROWSER SERVER BACKUP UPDATE DATABASE FIREWALL NETWORK RESTART CABLE SCREEN"],
-  ["People team", "INTERVIEW ONBOARD PAYROLL HOLIDAY TRAINING POLICY APPRAISAL TEAMWORK CULTURE WELCOME RESUME GROWTH"],
-  ["Accounts", "BUDGET LEDGER AUDIT EXPENSE RECEIPT PROFIT SALARY BALANCE CREDIT VOUCHER BANK INTEREST"],
-  ["The commute", "METRO TRAFFIC SCOOTER HELMET TICKET PLATFORM AUTO BICYCLE SIGNAL PARKING HIGHWAY UMBRELLA"],
-  ["Weekend plans", "MOVIE CRICKET PICNIC SLEEP BRUNCH SHOPPING FAMILY MUSIC TRAVEL GAMING BEACH HIKING"],
-  ["Indian cities", "DELHI MUMBAI JAIPUR LUCKNOW CHENNAI KOLKATA INDORE BHOPAL SURAT KOCHI NAGPUR PATNA"],
-  ["Office party", "BALLOON CAKE MUSIC DANCE PIZZA CANDLES CHEERS SELFIE SURPRISE TROPHY LAUGHTER GIFTS"],
+  ["Sales floor", "TARGET QUOTA PIPELINE CLIENT PITCH DISCOUNT INVOICE REFERRAL REVENUE BONUS DEAL FOLLOWUP PROSPECT CLOSING CONTRACT DEMO PRICING UPSELL FUNNEL NEGOTIATE COLDCALL SIGNATURE TERRITORY LEADS QUOTE REPEAT"],
+  ["Chai break", "SAMOSA BISCUIT GINGER CARDAMOM KETTLE SUGAR MASALA PAKORA TOAST COFFEE SNACK FRIENDS KULHAD BUNMASKA MATHRI CUTTING LEMON SAUCER STRAINER GOSSIP RUSK NAMKEEN JALEBI KACHORI TULSI FOAM"],
+  ["Meeting room", "AGENDA MINUTES WHITEBOARD PROJECTOR MARKER SPEAKER NOTES DEADLINE FEEDBACK SCHEDULE INVITE PLAN ACTION SUMMARY QUESTION SLIDES BRAINSTORM DECISION WEBCAM MUTED REVIEW HANDSHAKE CHAIRS UPDATE AGREE TOPIC"],
+  ["On your desk", "STAPLER NOTEBOOK KEYBOARD MONITOR CALENDAR LAPTOP CHARGER PENCIL HEADSET FOLDER MOUSE PLANT ERASER SCISSORS HIGHLIGHTER DRAWER LAMP PRINTER ENVELOPE DIARY COASTER TISSUES GLUE RULER BOTTLE PHONE"],
+  ["Marketing", "CAMPAIGN HASHTAG BRAND LOGO SLOGAN BANNER AUDIENCE TRENDING CONTENT VIRAL BILLBOARD REACH INFLUENCER POSTER CLICKS JINGLE LAUNCH SURVEY REEL FOLLOWERS TAGLINE CREATIVE STORY LANDING DESIGN MASCOT"],
+  ["IT support", "PASSWORD ROUTER BROWSER SERVER BACKUP DATABASE FIREWALL NETWORK RESTART CABLE SCREEN DOWNLOAD VIRUS LOGIN CURSOR FOLDER WINDOW SOFTWARE UPGRADE BUFFER ETHERNET CLOUD ADMIN TICKET DRIVER PIXEL"],
+  ["People team", "INTERVIEW ONBOARD PAYROLL HOLIDAY TRAINING POLICY APPRAISAL TEAMWORK CULTURE WELCOME RESUME GROWTH MENTOR BENEFITS PROMOTION LEAVE HANDBOOK OFFER JOINING SKILLS WELLNESS INTERN BUDDY REWARD TALENT ORIENTATE"],
+  ["Accounts", "BUDGET LEDGER AUDIT EXPENSE RECEIPT PROFIT SALARY BALANCE CREDIT VOUCHER INTEREST CASHFLOW CHEQUE ASSETS REFUND PAYMENT TAXES SAVINGS PENNY MARGIN FINANCE ACCOUNT RUPEE WALLET DEPOSIT TOTAL"],
+  ["The commute", "METRO TRAFFIC SCOOTER HELMET TICKET PLATFORM BICYCLE SIGNAL PARKING HIGHWAY UMBRELLA RICKSHAW FLYOVER PETROL CROSSING PODCAST BACKPACK TUNNEL DRIVER STATION SEATBELT DIVERSION POTHOLE BRIDGE CARPOOL WINDOW"],
+  ["Weekend plans", "MOVIE CRICKET PICNIC SLEEP BRUNCH SHOPPING FAMILY MUSIC TRAVEL GAMING BEACH HIKING POPCORN BARBECUE NAPPING GARDEN PAINTING KARAOKE BOWLING CAMPING CYCLING READING BAKING ROADTRIP CARROM SUNDAY"],
+  ["Indian cities", "DELHI MUMBAI JAIPUR LUCKNOW CHENNAI KOLKATA INDORE BHOPAL SURAT KOCHI NAGPUR PATNA VARANASI UDAIPUR MYSURU AMRITSAR GWALIOR SHIMLA RANCHI GUWAHATI HYDERABAD CHANDIGARH AHMEDABAD VADODARA KANPUR NASHIK"],
+  ["Office party", "BALLOON CAKE DANCE PIZZA CANDLES CHEERS SELFIE SURPRISE TROPHY LAUGHTER GIFTS CONFETTI STREAMER PLAYLIST COSTUME ANTAKSHARI SPEECH PHOTO RIBBON DESSERT GAMES DHOL TOAST SPARKLE GUESTS MOCKTAIL"],
+  ["Street food", "MOMOS PANIPURI BHELPURI VADAPAV JALEBI KATHIROLL CHOWMEIN CHUTNEY LASSI KULFI DOSA IDLI CHAAT FALOODA PARATHA TIKKI RABRI POHA KEBAB NIMBU BHUTTA MISAL FRANKIE UTTAPAM CHOLE BHATURE"],
+  ["Real estate", "BALCONY TERRACE PLOT BROKER MORTGAGE KITCHEN APARTMENT TENANT LOCATION VILLA GARDEN PARKING LOBBY POSSESSION BUILDER BROCHURE SITEVISIT TOWER BOOKING CARPET DUPLEX FACING FLOORPLAN GATED ELEVATOR AMENITIES"],
+  ["Festivals", "DIWALI HOLI PONGAL ONAM NAVRATRI CHRISTMAS BAISAKHI RAKHI LOHRI DUSSEHRA RANGOLI LANTERN GULAL MITHAI GARBA MEHNDI FAMILY LIGHTS KITES DIYA TORAN DANDIYA JANMASHTAMI BUNTING SWEETS FIREWORK"],
+  ["Cricket match", "WICKET BOUNDARY BATSMAN BOWLER UMPIRE INNINGS SIXER STUMPS GLOVES FIELDER SPINNER YORKER GOOGLY TROPHY STADIUM CAPTAIN CENTURY PITCH HELMET POWERPLAY RUNOUT CATCH APPEAL REPLAY DRESSING TOSS"],
+  ["Team spirit", "TRUST HELPFUL TOGETHER KINDNESS SUPPORT HONESTY PATIENCE RESPECT LISTEN COURAGE FOCUS ENERGY SHARING PASSION SUCCESS CREATIVE LEADER BALANCE SMILE CURIOUS HUMOUR LEARNING VISION EFFORT THANKYOU CELEBRATE"],
+  ["Weather report", "MONSOON THUNDER RAINBOW SUNSHINE BREEZE WINTER SUMMER FOGGY LIGHTNING CLOUDY DRIZZLE HUMID SNOWFALL HAILSTONE SPRING AUTUMN STORM FORECAST UMBRELLA PUDDLE SWEATER HEATWAVE CYCLONE FROST TEMPERATURE GUST"],
+  ["In the wild", "TIGER ELEPHANT PEACOCK MONKEY LEOPARD PARROT DOLPHIN RABBIT SQUIRREL CAMEL PANDA GIRAFFE PENGUIN KANGAROO TORTOISE CHEETAH ZEBRA CROCODILE HEDGEHOG OSTRICH DEER BUFFALO EAGLE OTTER FLAMINGO BUTTERFLY"],
+  ["Fruit basket", "MANGO BANANA PAPAYA GUAVA LITCHI ORANGE COCONUT PINEAPPLE CHERRY APRICOT POMEGRANATE MELON GRAPES KIWI STRAWBERRY PEACH CUSTARD JAMUN AVOCADO BLUEBERRY APPLE SAPOTA PEAR PLUM LEMON JACKFRUIT"],
 ].map(([name, words]) => ({ name, words: words.split(" ") }));
 
 const FILLER = "EEEAAARRRIIOOTTTNNNSSLLCCUUDDPPMMHHGGBBFYWKV";
@@ -32,15 +41,6 @@ const RUDE = ["SEX", "ASS", "TIT", "CUM", "FAG", "FUC", "FUK", "SHIT", "DICK", "
 const INKS = ["#ffe05c", "#ffa3cd", "#8fe9c2", "#95d3ff", "#ffc183", "#cdb6ff", "#c9ec7a", "#ffb0a3", "#9fe3ea"];
 
 const ALL_WAYS = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]];
-
-const shuffled = (list, random) => {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-};
 
 /** Letters from a to b (inclusive), or [] when they are not on one line. */
 export const cellsBetween = (a, b) => {
@@ -76,19 +76,37 @@ const softenFiller = (grid, fixed, size, random) => {
   }
 };
 
-export const buildBoard = (level) => {
+const overlaps = (a, b) => {
+  const back = [...b].reverse().join("");
+  return a.includes(b) || b.includes(a) || a.includes(back) || back.includes(a);
+};
+
+/**
+ * A fresh board for `level`, different on every call. `history` is what was
+ * played lately, oldest first: recent themes are skipped, and words that have
+ * not been seen come first, then the ones seen longest ago.
+ */
+export const buildBoard = (level, history = {}, seed = newSeed()) => {
+  const { themes: pastThemes = [], words: pastWords = [] } = history;
   const size = level <= 4 ? 9 : level <= 10 ? 10 : 11;
   const count = size - 2;
   // Early boards read forwards only; backwards words come in from level 7.
   const ways = ALL_WAYS.slice(0, level <= 2 ? 3 : level <= 6 ? 4 : 8);
-  const theme = THEMES[(level - 1) % THEMES.length];
 
   for (let attempt = 0; ; attempt += 1) {
-    const random = seeded(level * 6151 + attempt * 97 + 5);
-    const words = shuffled(theme.words.filter((w) => w.length <= size), random).slice(0, count);
+    const random = seeded(seed + attempt * 7919);
+    const rested = THEMES.filter((t) => !pastThemes.includes(t.name));
+    const theme = shuffled(rested.length ? rested : THEMES, random)[0];
+    const words = [];
+    const pool = shuffled(theme.words.filter((w) => w.length <= size), random).sort(
+      (a, b) => pastWords.lastIndexOf(a) - pastWords.lastIndexOf(b),
+    );
+    for (const word of pool) {
+      if (words.length < count && !words.some((w) => overlaps(w, word))) words.push(word);
+    }
+
     const grid = Array.from({ length: size }, () => Array(size).fill(""));
     const places = {};
-
     for (const word of [...words].sort((a, b) => b.length - a.length)) {
       for (let tries = 0; tries < 150 && !places[word]; tries += 1) {
         const [dx, dy] = ways[Math.floor(random() * ways.length)];
@@ -114,6 +132,32 @@ export const buildBoard = (level) => {
     }
     softenFiller(grid, fixed, size, random);
     return { size, theme: theme.name, words, grid, places };
+  }
+};
+
+// What was played lately, kept in this browser so that words do not come
+// straight back the next day either.
+const HISTORY = "playtime_words_v1";
+const readHistory = () => {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(HISTORY))) || {};
+  } catch {
+    return {};
+  }
+};
+/** `history` with this board's theme and words moved to its recent end. */
+export const withBoard = ({ themes = [], words = [] }, board) => ({
+  themes: [...themes.filter((t) => t !== board.theme), board.theme].slice(-10),
+  words: [...words.filter((w) => !board.words.includes(w)), ...board.words].slice(-400),
+});
+const remember = (board) => {
+  try {
+    localStorage.setItem(
+      storageKey(HISTORY),
+      JSON.stringify(withBoard(readHistory(), board)),
+    );
+  } catch {
+    /* storage blocked: boards are still random */
   }
 };
 
@@ -164,7 +208,7 @@ const Stroke = ({ a, b, color, className }) => (
 
 const WordHunt = ({ game, onExit }) => {
   const [level, setLevel] = useState(() => readBest(game.id) + 1);
-  const board = useMemo(() => buildBoard(level), [level]);
+  const [board, setBoard] = useState(() => buildBoard(level, readHistory()));
   const [found, setFound] = useState([]); // [{ word, a, b }]
   const [mark, setMarkState] = useState(null); // { a, b, picking }
   const [missed, setMissed] = useState(null);
@@ -182,7 +226,12 @@ const WordHunt = ({ game, onExit }) => {
     setMarkState(next);
   }, []);
 
-  const clearBoard = () => {
+  useEffect(() => remember(board), [board]);
+
+  /** Starts `next` (or this level again) with new words. */
+  const goTo = (next) => {
+    setLevel(next);
+    setBoard(buildBoard(next, readHistory()));
     setFound([]);
     setMark(null);
     setMissed(null);
@@ -190,10 +239,6 @@ const WordHunt = ({ game, onExit }) => {
     setHint(null);
     setSeconds(0);
     setShowResult(false);
-  };
-  const goTo = (next) => {
-    clearBoard();
-    setLevel(next);
   };
 
   const left = board.words.filter((w) => !found.some((f) => f.word === w));
@@ -205,7 +250,7 @@ const WordHunt = ({ game, onExit }) => {
       if (!document.hidden) setSeconds((s) => s + 1);
     }, 1000);
     return () => clearInterval(id);
-  }, [finished, level]);
+  }, [finished, board]);
 
   useEffect(() => {
     if (!finished) return undefined;
@@ -303,11 +348,9 @@ const WordHunt = ({ game, onExit }) => {
           >
             Hint
           </SideButton>
-          {level > 1 && (
-            <SideButton icon="ChevronsLeft" onClick={() => goTo(1)}>
-              Level 1
-            </SideButton>
-          )}
+          <SideButton icon="RefreshCw" onClick={() => goTo(level)}>
+            Shuffle
+          </SideButton>
         </>
       }
     >

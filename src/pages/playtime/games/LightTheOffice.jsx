@@ -2,15 +2,14 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "
 import Icon from "components/AppIcon";
 import GameLayout, { SideButton, StageButton, StageOverlay } from "../components/GameLayout";
 import { readBest, saveBest } from "../bestScores";
-import { seeded } from "../useGame";
+import { newSeed, seeded } from "../useGame";
 
 /**
  * Board puzzle: turn the cable tiles until power from the middle reaches
  * every desk. Plain SVG and buttons — nothing runs between clicks.
  *
- * Each level is built from its number, so everyone in the team gets the same
- * board, and it is made by wiring the grid first and turning the tiles
- * afterwards, so it can always be solved.
+ * Every board is new; the level only sets its size. A board is made by wiring
+ * the grid first and turning the tiles afterwards, so it can always be solved.
  */
 
 // Openings of a tile as bits: north 1, east 2, south 4, west 8.
@@ -27,12 +26,15 @@ const turn = (mask, times) => {
 };
 
 const sizeFor = (level) => (level <= 3 ? 5 : level <= 8 ? 6 : 7);
-const DEVICES = ["monitor", "lamp", "cup", "printer"];
+const DEVICES = ["monitor", "lamp", "cup", "printer", "phone", "fan"];
 
-export const buildLevel = (level) => {
+/** A fresh board for `level`, different on every call. */
+export const buildLevel = (level, seed = newSeed()) => {
   const size = sizeFor(level);
-  const random = seeded(level * 7919 + 17);
-  const source = Math.floor(size / 2) * size + Math.floor(size / 2);
+  const random = seeded(seed);
+  // The power source sits anywhere but on the rim.
+  const inner = () => 1 + Math.floor(random() * (size - 2));
+  const source = inner() * size + inner();
   const masks = new Array(size * size).fill(0);
   const seen = new Set([source]);
   const open = [source];
@@ -75,7 +77,9 @@ export const buildLevel = (level) => {
     while (turn(mask, turns[i] + clicks) !== mask) clicks += 1;
     return sum + clicks;
   }, 0);
-  return { size, source, tiles, turns, par };
+  const board = { id: seed, size, source, tiles, turns, par };
+  // Turned back into place by pure chance? Take another one.
+  return poweredTiles(board, turns).size === tiles.length ? buildLevel(level, seed + 1) : board;
 };
 
 /** Tiles that power reaches with the given turns. */
@@ -129,6 +133,26 @@ const Device = ({ kind, on }) => {
           <path d="M34 40h29v16a10 10 0 0 1-10 10h-9a10 10 0 0 1-10-10z" fill={body} />
           <path d="M37 43h23v5H37z" fill={on ? "#b4642a" : glow} stroke="none" />
           {on && <path d="M43 34c-3-4 3-5 0-9M54 34c-3-4 3-5 0-9" stroke="#fff4dc" fill="none" />}
+        </>
+      )}
+      {kind === "phone" && (
+        <>
+          <rect x="37" y="27" width="26" height="46" rx="6" fill={body} />
+          <rect x="41" y="33" width="18" height="30" rx="2" fill={glow} stroke="none" />
+          <path d="M47 68h6" />
+          {on && <path d="M45 44h10M45 50h10M45 56h6" stroke="#8a1230" fill="none" />}
+        </>
+      )}
+      {kind === "fan" && (
+        <>
+          <path d="M50 58v11M39 70h22" stroke={body} strokeWidth="5" />
+          <circle cx="50" cy="44" r="18" fill={on ? "#7ed8e6" : glow} />
+          <path
+            d="M50 44q-3-12 5-14 6 4-5 14 12-3 14 5-4 6-14-5 3 12-5 14-6-4 5-14-12 3-14-5 4-6 14 5z"
+            fill={body}
+            strokeWidth="2"
+          />
+          <circle cx="50" cy="44" r="3.5" fill={line} stroke="none" />
         </>
       )}
       {kind === "printer" && (
@@ -201,26 +225,25 @@ const starsFor = (moves, par) => (moves <= par + 2 ? 3 : moves <= par * 1.5 ? 2 
 const LightTheOffice = ({ game, onExit }) => {
   const [done, setDone] = useState(() => readBest(game.id));
   const [level, setLevel] = useState(() => readBest(game.id) + 1);
-  const board = useMemo(() => buildLevel(level), [level]);
+  const [board, setBoard] = useState(() => buildLevel(level));
   const [turns, setTurns] = useState(board.turns);
   const [moves, setMoves] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const stageRef = useRef(null);
 
-  // A new level brings its own tiles; reset together with it (during render,
-  // so the old turns are never drawn on the new board).
-  const [loadedLevel, setLoadedLevel] = useState(level);
-  if (loadedLevel !== level) {
-    setLoadedLevel(level);
-    setTurns(board.turns);
+  const load = (nextBoard) => {
+    setBoard(nextBoard);
+    setTurns(nextBoard.turns);
     setMoves(0);
     setShowResult(false);
-  }
+  };
+  /** Starts `next` (or this level again) on a new board. */
+  const goTo = (next) => {
+    setLevel(next);
+    load(buildLevel(next));
+  };
 
-  const lit = useMemo(
-    () => (turns.length === board.tiles.length ? poweredTiles(board, turns) : new Set()),
-    [board, turns],
-  );
+  const lit = useMemo(() => poweredTiles(board, turns), [board, turns]);
   const solved = lit.size === board.tiles.length;
 
   // Let the fully lit board be seen for a moment before the result covers it.
@@ -235,12 +258,6 @@ const LightTheOffice = ({ game, onExit }) => {
     setTurns((prev) => prev.map((t, i) => (i === index ? t + 1 : t)));
     setMoves((m) => m + 1);
   }, []);
-
-  const restart = () => {
-    setTurns(board.turns);
-    setMoves(0);
-    setShowResult(false);
-  };
 
   // Arrow keys walk the board; Enter or Space turns the tile in focus.
   const onKeyDown = (e) => {
@@ -268,14 +285,12 @@ const LightTheOffice = ({ game, onExit }) => {
       ]}
       actions={
         <>
-          <SideButton icon="RotateCcw" onClick={restart} disabled={!moves || solved}>
+          <SideButton icon="RotateCcw" onClick={() => load(board)} disabled={!moves || solved}>
             Reset
           </SideButton>
-          {level > 1 && (
-            <SideButton icon="ChevronsLeft" onClick={() => setLevel(1)}>
-              Level 1
-            </SideButton>
-          )}
+          <SideButton icon="RefreshCw" onClick={() => goTo(level)}>
+            Shuffle
+          </SideButton>
         </>
       }
     >
@@ -286,7 +301,7 @@ const LightTheOffice = ({ game, onExit }) => {
         >
           {board.tiles.map((tile, i) => (
             <Tile
-              key={`${level}-${i}`}
+              key={`${board.id}-${i}`}
               index={i}
               tile={tile}
               turns={turns[i]}
@@ -317,7 +332,7 @@ const LightTheOffice = ({ game, onExit }) => {
             {moves} moves. It can be done in {board.par}.
           </p>
           <div className="flex flex-col items-center gap-1">
-            <StageButton icon="Play" onClick={() => setLevel(level + 1)} autoFocus>
+            <StageButton icon="Play" onClick={() => goTo(level + 1)} autoFocus>
               Next level
             </StageButton>
             <StageButton quiet onClick={onExit}>
