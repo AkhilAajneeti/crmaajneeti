@@ -67,6 +67,9 @@ export const WorkPlace = lazyPage(loaders.WorkPlace);
 export const Complaints = lazyPage(loaders.Complaints);
 export const KnowledgeBase = lazyPage(loaders.KnowledgeBase);
 export const Login = lazyPage(loaders.Login);
+// Not in `loaders`, so it is never preloaded: the games cost nothing until
+// someone opens them.
+export const Playtime = lazyPage(() => import("pages/playtime"));
 
 // Once the first page has rendered, fetch the other pages in the background
 // (one at a time, when the browser is idle) so moving between pages stays as

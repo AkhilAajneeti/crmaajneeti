@@ -24,6 +24,7 @@ const ICON_TONES = {
   "/workplace": { border: "border-amber-200 dark:border-white/10", bg: "bg-amber-50 dark:bg-white/[0.06]", text: "text-amber-500 dark:text-muted-foreground" },
   "/complaints": { border: "border-orange-200 dark:border-white/10", bg: "bg-orange-50 dark:bg-white/[0.06]", text: "text-orange-500 dark:text-muted-foreground" },
   "/knowledge-base": { border: "border-blue-200 dark:border-white/10", bg: "bg-blue-50 dark:bg-white/[0.06]", text: "text-blue-500 dark:text-muted-foreground" },
+  "/playtime": { border: "border-violet-200 dark:border-white/10", bg: "bg-violet-50 dark:bg-white/[0.06]", text: "text-violet-500 dark:text-muted-foreground" },
   "/settings": { border: "border-slate-200 dark:border-white/10", bg: "bg-slate-50 dark:bg-white/[0.06]", text: "text-slate-500 dark:text-muted-foreground" },
 };
 const DEFAULT_ICON_TONE = {
@@ -119,6 +120,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
         { label: "Notes", path: "/workplace", icon: "NotebookText", entity: "CWorkplaceNotes" },
         { label: "Complaints", path: "/complaints", icon: "AlertTriangle", entity: "Case" },
         { label: "Knowledge", path: "/knowledge-base", icon: "LibraryBig", entity: "KnowledgeBaseArticle" },
+      ],
+    },
+    {
+      title: "PLAYTIME",
+      items: [
+        { label: "Mini Games", path: "/playtime", icon: "Gamepad2" },
       ],
     },
     {

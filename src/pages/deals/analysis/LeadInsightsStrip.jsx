@@ -6,6 +6,7 @@ import { LEAD_STATUS_OPTIONS } from "utils/leadStatus";
 import { fetchLeadCounts, fetchLeadsForAnalysis, MAX_LEADS } from "./leadAnalysis.service";
 import { analyseLeads, buildInsights, statusValuesOf } from "./leadAnalysis.utils";
 import { Insights, Kpi, PanelBoundary, fmt, stagger } from "./ui";
+import CardRowSnow from "components/CardSnow";
 
 /**
  * KPI cards + insights, always shown above the Leads filters.
@@ -78,7 +79,10 @@ const StripBody = ({ filters }) => {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-3">
-      <motion.div variants={stagger} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <motion.div variants={stagger} className="relative grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* Winter only: snow falls onto the cards and slowly settles on
+            their top edges, like the header's. */}
+        <CardRowSnow active={Boolean(c)} />
         {!c ? (
           Array.from({ length: 5 }).map((_, i) => <KpiSkeleton key={i} />)
         ) : (

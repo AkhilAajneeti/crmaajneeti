@@ -22,6 +22,7 @@ import {
 } from "utils/permissions";
 import { deleteAttendance } from "services/calender.service";
 import { FestiveRule } from "../../components/FestiveOrnament";
+import CardRowSnow from "components/CardSnow";
 
 // Persist list view-state (filters/page/limit/sort) per browser-tab session so it
 // survives the remount that happens when the detail/drawer route opens & closes.
@@ -338,8 +339,11 @@ const Attendance = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8"
+              className="relative grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8"
             >
+              {/* Winter only: snow falls onto the cards and settles; hover
+                  brushes it off (same as the Leads KPI cards). */}
+              <CardRowSnow active={!isLoading} />
               {metricsData?.map((metric, index) => (
                 <MetricsCard
                   key={metric?.title}

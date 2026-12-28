@@ -30,6 +30,7 @@ import {
   WorkPlace,
   Complaints,
   KnowledgeBase,
+  Playtime,
   preloadPages,
 } from "routes/lazyPages";
 
@@ -227,6 +228,15 @@ const Routes = () => {
             element={
               <ProtectedRoute entity="KnowledgeBaseArticle">
                 <KnowledgeBase />
+              </ProtectedRoute>
+            }
+          />
+          {/* Short break games. No CRM data, so any signed-in user may open it. */}
+          <Route
+            path="/playtime"
+            element={
+              <ProtectedRoute>
+                <Playtime />
               </ProtectedRoute>
             }
           />
