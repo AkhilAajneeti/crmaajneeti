@@ -21,7 +21,8 @@ import { playChime } from "utils/softChime";
  *           showing it too. Covers Calls as well as Meetings.
  *   CLIENT  Used only if that list is not reachable through the gateway:
  *           every 2 minutes it reads the user's Planned meetings for the
- *           next two days and sets a timer for each Popup reminder.
+ *           next two days and sets a timer for each Popup reminder. After an
+ *           outage the server list is tried again and takes over.
  *
  * - Shown once. "Got it" is remembered (localStorage) and closes the same
  *   card in every open tab.
@@ -215,7 +216,14 @@ const MeetingReminders = () => {
   // SERVER: show whatever EspoCRM says is due now.
   useEffect(() => {
     if (mode !== "server") return;
+    const seen = readDone();
     for (const r of server.data?.items || []) {
+      // Already shown by the app itself while the server was down.
+      const own = `${r.entityId}|`;
+      const justSeen =
+        [...shown.current].some((k) => k.startsWith(own)) ||
+        Object.keys(seen).some((k) => k.startsWith(own) && Date.now() - seen[k] < GRACE_MS);
+      if (justSeen) continue;
       show({
         key: `srv:${r.reminderId}`,
         reminderId: r.reminderId,

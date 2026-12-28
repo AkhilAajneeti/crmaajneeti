@@ -1,3 +1,4 @@
+import { announceLeadSaved } from "utils/leadEvents";
 import { handleAuthError } from "utils/authError";
 import { API_BASE_URL } from "utils/apiConfig";
 // cache services?
@@ -417,6 +418,7 @@ export const createLead = async (payload) => {
     console.error("API ERROR:", text);
     throw new Error("Lead is not created", text);
   }
+  announceLeadSaved();
   // The body was already consumed by res.text() above — calling res.json()
   // here would throw "body has already been read" even on a successful POST.
   return text ? JSON.parse(text) : null;
@@ -440,6 +442,7 @@ export const updateLead = async (id, payload) => {
     throw new Error(text || "Lead update failed");
   }
 
+  announceLeadSaved();
   return res.json();
 };
 

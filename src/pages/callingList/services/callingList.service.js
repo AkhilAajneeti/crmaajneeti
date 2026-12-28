@@ -16,6 +16,7 @@
 
 import { API_BASE_URL } from "utils/apiConfig";
 import { handleAuthError } from "utils/authError";
+import { announceLeadSaved } from "utils/leadEvents";
 import { CLOSED_LEAD_STATUSES } from "utils/leadStatus";
 
 // Only the fields the queue and the lead card read.
@@ -226,6 +227,7 @@ const putLead = async (leadId, payload) => {
     body: JSON.stringify(payload),
   });
   const text = await res.text();
+  if (res.ok) announceLeadSaved();
   return { ok: res.ok, text, res };
 };
 

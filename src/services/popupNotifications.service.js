@@ -19,6 +19,8 @@ const ENDPOINTS = [
 ];
 let workingEndpoint = null; // remembered once one answers
 let unsupported = false; // both failed with "not here" answers
+let retryAt = 0; // after an outage: when to try the server list again
+const RETRY_MS = 2 * 60 * 1000;
 
 const headers = () => ({
   "Content-Type": "application/json",
@@ -81,7 +83,7 @@ const withDetails = async (item) => {
 
 /** → { supported: boolean, items: [...] } */
 export const fetchServerPopups = async () => {
-  if (unsupported) return { supported: false, items: [] };
+  if (unsupported || Date.now() < retryAt) return { supported: false, items: [] };
 
   const tryOne = async (path) => {
     const res = await fetch(`${API_BASE_URL}/${path}`, { headers: headers() });
@@ -97,6 +99,7 @@ export const fetchServerPopups = async () => {
     return res.json();
   };
 
+  let outage = false;
   const order = workingEndpoint ? [workingEndpoint] : ENDPOINTS;
   for (const path of order) {
     try {
@@ -115,10 +118,15 @@ export const fetchServerPopups = async () => {
       // at all (an unknown route often fails its CORS check): this route is
       // not available — try the next one.
       if (err?.message === "Signed out") throw err;
+      // No status = no readable answer at all: down, or a route that does not
+      // exist. Only a clear 4xx says "not here"; anything else may recover.
+      if (!err?.status || err.status >= 500) outage = true;
     }
   }
-  // Neither route answered: use the app's own reminders for this session.
-  unsupported = true;
+  // Neither route answered: use the app's own reminders, for this session or
+  // until the server is back.
+  if (outage) retryAt = Date.now() + RETRY_MS;
+  else unsupported = true;
   return { supported: false, items: [] };
 };
 

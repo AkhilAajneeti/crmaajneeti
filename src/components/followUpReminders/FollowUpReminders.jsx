@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Icon from "components/AppIcon";
 import { fetchTodayFollowUps } from "services/followUpReminders.service";
 import { isAdminUser } from "utils/permissions";
 import { parseEspoUtc } from "utils/espoDate";
 import { playChime } from "utils/softChime";
+import { onLeadSaved } from "utils/leadEvents";
 import { isClosedLeadStatus } from "utils/leadStatus";
 
 /**
@@ -28,7 +29,8 @@ import { isClosedLeadStatus } from "utils/leadStatus";
 const SETTIMEOUT_MAX = 2 ** 31 - 1;
 // The stack opens briefly when a reminder lands, so it is noticed.
 const AUTO_EXPAND_MS = 3 * 1000;
-// Then clears itself; paused while the pointer is over it.
+// Then clears itself; paused while the pointer is over it, and while the CRM
+// tab is in the background, so it is never gone before it could be seen.
 const AUTO_DISMISS_MS = 10 * 1000;
 
 const isToday = (date) => {
@@ -43,6 +45,11 @@ const isToday = (date) => {
 const formatTime = (date) =>
   date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
+
+const previewNames = (items) =>
+  items.length <= 3
+    ? items.map((r) => r.name).join(", ")
+    : `${items.slice(0, 3).map((r) => r.name).join(", ")} +${items.length - 3} more`;
 
 /* --- fired-set persistence (per local day, shared across tabs) --- */
 const localDay = () => {
@@ -93,6 +100,8 @@ const FollowUpReminders = () => {
   const [hovering, setHovering] = useState(false);
   const [activeReminders, setActiveReminders] = useState([]);
   const [expanded, setExpanded] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() => document.hidden);
+  const queryClient = useQueryClient();
 
   const { data } = useQuery({
     queryKey: ["today-followups", userId],
@@ -103,6 +112,21 @@ const FollowUpReminders = () => {
     refetchOnWindowFocus: true,
     retry: 1,
   });
+
+  // A saved lead may have moved its follow-up: read them again at once rather
+  // than ring at the old time until the next 5-minute check.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    return onLeadSaved(() =>
+      queryClient.invalidateQueries({ queryKey: ["today-followups"] }),
+    );
+  }, [enabled, queryClient]);
+
+  useEffect(() => {
+    const onChange = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
 
   // Today's follow-ups, as the dashboard's "Due today" panel counts them:
   // next contact today, status not closed. Soonest first.
@@ -162,22 +186,11 @@ const FollowUpReminders = () => {
 
   const openLead = (id) => navigate(`/Lead/view/${id}`);
 
-  // Several due at the same moment show as ONE grouped entry.
-  const addReminder = (group) => {
-    const items = Array.isArray(group) ? group : [group];
-    if (!items.length) return;
-
+  // One sound for the lot, one row for each lead.
+  const addReminders = (items) => {
     playChime();
-
-    const isGroup = items.length > 1;
-    const lead = items[0];
-    const names = items.map((r) => r.name);
-    const namePreview =
-      names.length <= 3
-        ? names.join(", ")
-        : `${names.slice(0, 3).join(", ")} +${names.length - 3} more`;
-    const groupId = `group-${lead.time.getTime()}`;
-    const entryId = isGroup ? `reminder-${groupId}` : `reminder-${lead.key}`;
+    const [first] = items;
+    const many = items.length > 1;
 
     // OS notification while the CRM tab is in the background.
     if (
@@ -187,18 +200,19 @@ const FollowUpReminders = () => {
     ) {
       try {
         const n = new Notification(
-          isGroup ? `${items.length} follow-ups due now` : "Follow-up reminder",
+          many ? `${items.length} follow-ups due now` : "Follow-up reminder",
           {
-            body: isGroup
-              ? namePreview
-              : `${lead.name} • ${formatTime(lead.time)}${lead.project ? ` • ${lead.project}` : ""}`,
-            tag: isGroup ? groupId : lead.key,
+            body: many
+              ? previewNames(items)
+              : `${first.name} • ${formatTime(first.time)}${first.project ? ` • ${first.project}` : ""}`,
+            tag: first.key,
             requireInteraction: true,
           },
         );
         n.onclick = () => {
           window.focus();
-          openLead(lead.id);
+          // Several: the list in the page is where to choose from.
+          if (!many) openLead(first.id);
           n.close();
         };
       } catch {
@@ -206,22 +220,19 @@ const FollowUpReminders = () => {
       }
     }
 
-    setActiveReminders((prev) => {
-      if (prev.some((e) => e.id === entryId)) return prev;
-      return [...prev, { id: entryId, items, time: lead.time, isGroup, namePreview }];
-    });
+    setActiveReminders((prev) => [
+      ...prev,
+      ...items.filter((r) => !prev.some((p) => p.key === r.key)),
+    ]);
 
     setExpanded(true);
     if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current);
     autoExpandTimerRef.current = setTimeout(() => setExpanded(false), AUTO_EXPAND_MS);
   };
 
-  const removeReminder = (id) =>
-    setActiveReminders((prev) => prev.filter((e) => e.id !== id));
-
-  const handleView = (entry) => {
-    openLead(entry.items[0].id);
-    removeReminder(entry.id);
+  const handleView = (reminder) => {
+    openLead(reminder.id);
+    setActiveReminders((prev) => prev.filter((r) => r.key !== reminder.key));
   };
 
   // Scheduler: one precise timer to the nearest follow-up, plus a 30 s check
@@ -230,13 +241,15 @@ const FollowUpReminders = () => {
     if (!enabled) return undefined;
 
     const fireDue = () => {
+      // Another tab may have shown some of these a moment ago.
+      firedRef.current = loadFired();
       const now = Date.now();
       const due = reminders.filter(
         (r) => r.time.getTime() <= now && !firedRef.current.has(r.key),
       );
       if (!due.length) return;
       due.forEach((r) => markFired(r.key));
-      addReminder(due);
+      addReminders(due);
     };
 
     const scheduleNext = () => {
@@ -280,13 +293,13 @@ const FollowUpReminders = () => {
   }, []);
 
   // Self-dismiss. Must stay above the early return below (hook order).
-  const reminderIds = activeReminders.map((e) => e.id).join("|");
+  const reminderIds = activeReminders.map((r) => r.key).join("|");
   useEffect(() => {
     if (autoDismissTimerRef.current) {
       clearTimeout(autoDismissTimerRef.current);
       autoDismissTimerRef.current = null;
     }
-    if (!activeReminders.length || hovering) return undefined;
+    if (!activeReminders.length || hovering || tabHidden) return undefined;
 
     autoDismissTimerRef.current = setTimeout(() => {
       setActiveReminders([]);
@@ -300,11 +313,10 @@ const FollowUpReminders = () => {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminderIds, hovering]);
+  }, [reminderIds, hovering, tabHidden]);
 
   if (!enabled || activeReminders.length === 0) return null;
 
-  const topEntry = activeReminders[activeReminders.length - 1];
   const total = activeReminders.length;
 
   const cancelAutoCollapse = () => {
@@ -353,66 +365,28 @@ const FollowUpReminders = () => {
           </div>
 
           <div className="max-h-[60vh] overflow-y-auto divide-y divide-border">
-            {activeReminders.map((entry) => {
-              const lead = entry.items[0];
-              const headline = entry.isGroup
-                ? `${entry.items.length} follow-ups due`
-                : "Follow-up due";
-              const subhead = entry.isGroup ? entry.namePreview : lead.name;
-              return (
-                <div key={entry.id} className="relative p-3.5">
-                  <div className="relative flex items-start gap-3">
-                    <div className="relative h-14 w-14 shrink-0">
-                      <div className="relative grid h-full w-full place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-orange-50 via-orange-50 to-orange-100 dark:from-orange-500/10 dark:via-orange-500/10 dark:to-orange-500/20">
-                        <svg
-                          aria-hidden="true"
-                          className="absolute inset-[7px] text-orange-300"
-                          viewBox="0 0 100 100"
-                          fill="none"
-                        >
-                          <circle
-                            cx="50"
-                            cy="50"
-                            r="46"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                            strokeDasharray="0.5 11"
-                          />
-                        </svg>
-                        <Icon
-                          name="Phone"
-                          size={22}
-                          strokeWidth={2.5}
-                          className="relative text-orange-500 dark:text-orange-400"
-                        />
-                      </div>
-                      <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-orange-500 ring-2 ring-card" />
-                    </div>
-
-                    <div className="min-w-0 flex-1 pt-0.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-orange-600 dark:bg-orange-500/20 dark:text-orange-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
-                        {headline}
-                      </span>
-                      {/* The name opens the lead. */}
-                      <button
-                        type="button"
-                        onClick={() => handleView(entry)}
-                        title={`Open ${subhead}`}
-                        className="mt-1.5 block max-w-full truncate rounded text-left text-lg font-extrabold tracking-tight text-foreground underline-offset-2 transition-colors hover:text-orange-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1"
-                      >
-                        {subhead}
-                      </button>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatTime(entry.time)}
-                        {!entry.isGroup && lead.project ? ` \u2022 ${lead.project}` : ""}
-                      </p>
-                    </div>
-                  </div>
+            {activeReminders.map((r) => (
+              <div key={r.key} className="flex items-center gap-3 p-3.5">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-50 to-orange-100 text-orange-500 dark:from-orange-500/10 dark:to-orange-500/20 dark:text-orange-400">
+                  <Icon name="Phone" size={19} strokeWidth={2.5} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  {/* The name opens the lead. */}
+                  <button
+                    type="button"
+                    onClick={() => handleView(r)}
+                    title={`Open ${r.name}`}
+                    className="block max-w-full truncate rounded text-left text-base font-extrabold tracking-tight text-foreground underline-offset-2 transition-colors hover:text-orange-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1"
+                  >
+                    {r.name}
+                  </button>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {formatTime(r.time)}
+                    {r.project ? ` \u2022 ${r.project}` : ""}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
       ) : (
@@ -453,7 +427,7 @@ const FollowUpReminders = () => {
                   {total === 1 ? "Follow-up reminder" : `${total} follow-ups pending`}
                 </p>
                 <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-                  {topEntry.isGroup ? topEntry.namePreview : topEntry.items[0].name}
+                  {previewNames(activeReminders)}
                 </p>
               </div>
 
