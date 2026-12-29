@@ -37,6 +37,9 @@ const spanText = (from, to) => {
   return `${start} – ${dayText(last, { year: "numeric" })}`;
 };
 
+/** A period still running, up to today: "1 – 29 Dec 2026", not "1 – 31". */
+export const spanSoFar = ({ from }, now) => spanText(from, addDays(now, 1));
+
 /** The quick buttons, as the filter-bar values they stand for. */
 export const presetFilters = (id, now = new Date()) => {
   const today = sod(now);

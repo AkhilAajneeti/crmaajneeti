@@ -5,6 +5,7 @@
  */
 import { parseEspoUtc, localDay } from "utils/espoDate";
 import { LEAD_STATUS_OPTIONS } from "utils/leadStatus";
+import { spanSoFar } from "./reportPeriod";
 import { isSkipRow } from "pages/callingList/services/callingList.service";
 import {
   OTHER_STAGE,
@@ -251,6 +252,7 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
       title: `${plural(fresh, "lead")} still marked New`,
       text: !wide ? "Nobody has worked on these yet." : wait ? `The oldest has been waiting ${wait}.` : "They came in within the last hour.",
       stage: "new",
+      share: `${plural(fresh, "lead")} still marked New${wide && wait ? `, oldest waiting ${wait}` : ""}`,
     });
   }
 
@@ -260,6 +262,7 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
       icon: "UserX",
       title: `${plural(leads.noOwner, "lead")} with no owner`,
       text: "Nobody will call them until they are assigned.",
+      share: `${plural(leads.noOwner, "lead")} with no owner`,
     });
   }
 
@@ -273,18 +276,21 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
         icon: "PhoneOff",
         title: "New leads, but no calls logged",
         text: `${names}${more}. Only calls saved in Calling List are counted.`,
+        share: `New leads but no calls logged: ${names}${more}`,
       });
     }
   }
 
   if (followUps?.late) {
     const [worst, second] = followUps.truncated ? [] : [...people].sort((a, b) => b.late - a.late);
+    const named = worst?.id && second && worst.late > second.late && second.late;
     out.push({
       key: "late",
       icon: "AlarmClock",
       title: `${plural(followUps.late, "follow-up")} overdue`,
+      share: named ? `Most overdue follow-ups: ${worst.name} (${num(worst.late)})` : null,
       text:
-        worst?.id && second && worst.late > second.late && second.late
+        named
           ? `${worst.name} has the most: ${num(worst.late)}.`
           : "The planned contact date has already passed.",
     });
@@ -298,6 +304,7 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
       icon: "Trophy",
       title: `${best.label} is bringing the best leads`,
       text: `${best.hot} of ${best.count} are hot or converted.`,
+      share: `Best source: ${best.label}, ${best.hot} of ${best.count} hot or converted`,
     });
   }
 
@@ -310,6 +317,7 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
         icon: "PhoneCall",
         title: `Calls connect best at ${hourSpan(top.hour)}`,
         text: `${pct(top.connected, top.calls)}% connected, against ${calls.rate}% over ${period.days === 1 ? "the day" : "the period"}.`,
+        share: `Calls connect best at ${hourSpan(top.hour)} (${pct(top.connected, top.calls)}%)`,
       });
     }
   }
@@ -317,47 +325,90 @@ export const buildHighlights = ({ period, leads, calls, followUps, people }) => 
   return out.slice(0, 5);
 };
 
-/** The report as a WhatsApp message: numbers and staff names, no lead details. */
-export const buildShareText = ({ period, personName, scope, leads, calls, meetings, followUps, people }) => {
-  const lines = [`*${period.title}${personName ? ` – ${personName}` : ""}*`, period.dates];
-  if (scope) lines.push(scope);
+const change = (delta) =>
+  delta == null ? "" : delta === 0 ? "same" : `${delta > 0 ? "▲" : "▼"} ${num(Math.abs(delta))}`;
+
+/**
+ * The report as a WhatsApp message: numbers and staff names, no lead details.
+ * Zeros are left out so what is there gets read. Plain symbols, no emoji:
+ * WhatsApp links can turn emoji into "?" on some desktops.
+ */
+export const buildShareText = ({
+  period, personName, scope, asOf = new Date(),
+  leads, calls, meetings, followUps, people, highlights = [],
+}) => {
+  const versus = period.prev?.label;
+  const blocks = [];
+  const add = (...lines) => {
+    const kept = lines.filter(Boolean);
+    if (kept.length) blocks.push(kept.join("\n"));
+  };
+
+  const active = people.filter((p) => p.id && (p.calls || p.meetings || p.leads));
+  // With one person the totals are already theirs; a team list would repeat them.
+  const team = !personName && active.length > 1 ? active : [];
+  const who = personName || (active.length === 1 ? active[0].name : "");
+  const time = asOf.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  add(
+    `*${period.title.toUpperCase()}*`,
+    period.inProgress ? `${spanSoFar(period, asOf)}, till ${time}` : period.dates,
+    who && `Person: ${who}`,
+    scope,
+  );
 
   if (leads) {
-    const vs =
-      leads.delta == null || !period.prev
-        ? ""
-        : leads.delta === 0
-          ? ` (same as ${period.prev.label})`
-          : ` (${num(Math.abs(leads.delta))} ${leads.delta > 0 ? "more" : "fewer"} than ${period.prev.label})`;
-    lines.push("", `*New leads: ${num(leads.total)}*${vs}`);
-    if (leads.total && leads.hasStages) {
-      lines.push(
-        `Hot ${num(leads.stage("hot"))} · Not picked ${num(leads.notPicked)} · Not interested ${num(leads.notInterested)} · Converted ${num(leads.stage("converted"))}`,
-        ...(leads.capped ? [] : [`From: ${leads.sources.slice(0, 5).map((s) => `${s.label} ${num(s.count)}`).join(", ")}`]),
+    const vs = versus && change(leads.delta);
+    add(
+      `*New leads: ${num(leads.total)}*`,
+      vs && `${vs === "same" ? "Same as" : `${vs} vs`} ${versus}`,
+      ...(leads.hasStages
+        ? leads.stages.filter((s) => s.count).map((s) => `• ${s.label}: ${num(s.count)}`)
+        : []),
+    );
+    if (leads.total && !leads.capped) {
+      const top = leads.sources.slice(0, 5);
+      const rest = leads.total - top.reduce((n, s) => n + s.count, 0);
+      add(
+        "*Came from*",
+        ...top.map((s) => `• ${s.label}: ${num(s.count)} (${pct(s.count, leads.total)}%)`),
+        rest > 0 && `• Others: ${num(rest)}`,
       );
     }
   }
 
-  const work = [];
-  if (calls) work.push(`Calls: ${num(calls.calls)}${calls.truncated ? "+" : ""} (${calls.rate}% connected)`);
-  if (meetings) work.push(`Meetings: ${num(meetings.total)}`);
-  if (followUps) work.push(`Follow-ups left: ${num(followUps.total)}`);
-  if (work.length) lines.push("", "*Work done*", ...work);
+  const plus = calls?.truncated ? "+" : "";
+  const callChange = versus && calls ? change(calls.delta) : "";
+  const work = [
+    calls && `• Calls: ${num(calls.calls)}${plus}${callChange ? ` (${callChange})` : ""}`,
+    calls?.calls > 0 && `• Connected: ${num(calls.connected)}${plus} (${calls.rate}%)`,
+    meetings &&
+      `• Meetings: ${num(meetings.total)}${meetings.total ? ` (${num(meetings.held)} held, ${num(meetings.planned)} planned)` : ""}`,
+    followUps &&
+      `• Follow-ups left: ${num(followUps.total)}${followUps.late ? ` (${num(followUps.late)} overdue)` : ""}`,
+  ].filter(Boolean);
+  if (work.length) add("*Work done*", ...work);
 
-  const active = people.filter((p) => p.id && (p.calls || p.meetings || p.leads));
-  if (!personName && active.length) {
-    lines.push("");
-    active.slice(0, 15).forEach((p) => {
-      const bits = [];
-      if (calls) bits.push(plural(p.calls, "call"), `${num(p.connected)} connected`);
-      if (meetings && p.meetings) bits.push(plural(p.meetings, "meeting"));
-      if (followUps && !followUps.truncated && p.dueToday + p.late) {
-        bits.push(`${plural(p.dueToday + p.late, "follow-up")} left`);
-      }
-      if (!bits.length) bits.push(plural(p.leads, "new lead"));
-      lines.push(`${p.name}: ${bits.join(", ")}`);
-    });
-    if (active.length > 15) lines.push(`+ ${active.length - 15} more`);
+  if (team.length) {
+    add(
+      "*Team*",
+      ...team.slice(0, 15).map((p, i) => {
+        const left = followUps && !followUps.truncated ? p.dueToday + p.late : 0;
+        const bits = [
+          calls && (p.calls ? `${plural(p.calls, "call")}, ${num(p.connected)} connected` : "No calls"),
+          !leads?.capped && p.leads > 0 && plural(p.leads, "new lead"),
+          !leads?.capped && p.converted > 0 && `${num(p.converted)} converted`,
+          meetings && p.meetings > 0 && plural(p.meetings, "meeting"),
+          left > 0 && `${plural(left, "follow-up")} left`,
+        ].filter(Boolean);
+        return `${i + 1}. *${p.name}*\n    ${bits.join(" · ")}`;
+      }),
+      team.length > 15 && `+ ${team.length - 15} more`,
+    );
   }
-  return lines.join("\n");
+
+  // `share` is null where the message above already says it.
+  const notes = highlights.map((h) => h.share).filter(Boolean);
+  if (notes.length) add("*Worth a look*", ...notes.map((n) => `• ${n}`));
+
+  return blocks.join("\n\n");
 };

@@ -109,6 +109,7 @@ const Reports = () => {
       ...report,
       period,
       personName,
+      asOf: new Date(updatedAt || Date.now()),
       scope: scope && `New leads: only ${scope}`,
     });
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
