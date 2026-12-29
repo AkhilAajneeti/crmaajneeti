@@ -6,8 +6,14 @@ export const fetchreportLeads = async ({ limit, page, filters = {} }) => {
 
   let where = [];
 
-  // ✅ DATE FILTER (SAME AS LEADS)
-  if (filters.dateType) {
+  // The report's own period, as exact UTC bounds. The numbers above the table
+  // use the same bounds, so the two can never disagree about what "today" is.
+  if (filters.createdRange) {
+    where.push(
+      { type: "greaterThanOrEquals", attribute: "createdAt", value: filters.createdRange.from },
+      { type: "lessThan", attribute: "createdAt", value: filters.createdRange.to },
+    );
+  } else if (filters.dateType) {
     const type = filters.dateType;
 
     switch (type) {
@@ -82,6 +88,11 @@ export const fetchreportLeads = async ({ limit, page, filters = {} }) => {
       attribute: "status",
       value: filters.status,
     });
+  }
+
+  // Set by clicking a number in the report: "show me these leads".
+  if (filters.statusIn?.length) {
+    where.push({ type: "in", attribute: "status", value: filters.statusIn });
   }
 
   if (filters.source) {

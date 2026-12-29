@@ -71,6 +71,14 @@ const dateClause = (type, attribute, from, to, xDays) => {
 export const buildLeadWhere = (filters = {}) => {
   const where = [];
 
+  // Exact UTC bounds, sent by the Reports page. The Leads page never sets it.
+  if (filters.createdRange) {
+    where.push(
+      { type: "greaterThanOrEquals", attribute: "createdAt", value: filters.createdRange.from },
+      { type: "lessThan", attribute: "createdAt", value: filters.createdRange.to },
+    );
+  }
+
   const created = dateClause(
     filters.dateType,
     "createdAt",

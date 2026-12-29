@@ -353,7 +353,7 @@ export const callRowFromPost = (note) => {
  * Call-log rows on leads, newest first, optionally for one caller and since a
  * moment. Capped at 2000 posts; `truncated` says when that cut anything off.
  */
-export const fetchCalls = async ({ assignedUserId = null, since = null } = {}) => {
+export const fetchCalls = async ({ assignedUserId = null, since = null, until = null } = {}) => {
   const base = [
     { type: "equals", attribute: "type", value: "Post" },
     { type: "equals", attribute: "parentType", value: "Lead" },
@@ -363,6 +363,9 @@ export const fetchCalls = async ({ assignedUserId = null, since = null } = {}) =
   }
   if (since) {
     base.push({ type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(since) });
+  }
+  if (until) {
+    base.push({ type: "lessThan", attribute: "createdAt", value: toEspoUtc(until) });
   }
   const prefix = { type: "like", attribute: "post", value: `${CALL_POST_PREFIX}%` };
   const query = (clauses) =>
@@ -383,6 +386,39 @@ export const fetchCalls = async ({ assignedUserId = null, since = null } = {}) =
     rows: result.rows.map(callRowFromPost).filter(Boolean),
     truncated: result.truncated,
   };
+};
+
+/**
+ * How many calls were dialled and connected between two moments, asked as two
+ * counts (maxSize=1) so a comparison never downloads the calls themselves.
+ */
+export const countCalls = async ({ assignedUserId = null, since, until }) => {
+  const count = async (label) => {
+    const clauses = [
+      { type: "equals", attribute: "type", value: "Post" },
+      { type: "equals", attribute: "parentType", value: "Lead" },
+      { type: "greaterThanOrEquals", attribute: "createdAt", value: toEspoUtc(since) },
+      { type: "lessThan", attribute: "createdAt", value: toEspoUtc(until) },
+      { type: "like", attribute: "post", value: `${CALL_POST_PREFIX}${label} · %` },
+    ];
+    if (assignedUserId) {
+      clauses.push({ type: "equals", attribute: "createdById", value: assignedUserId });
+    }
+    const res = await fetch(
+      `${API_BASE_URL}/Note?maxSize=1&offset=0&select=id&${where(clauses)}`,
+      { method: "GET", headers: authHeaders() },
+    );
+    if (!res.ok) {
+      handleAuthError(res);
+      throw new Error(`Could not count calls (${res.status})`);
+    }
+    return Number((await res.json())?.total) || 0;
+  };
+  const [connected, noAnswer] = await Promise.all([
+    count(OUTCOME_LABEL.connected),
+    count(OUTCOME_LABEL.no_answer),
+  ]);
+  return { dialled: connected + noAnswer, connected };
 };
 
 /**

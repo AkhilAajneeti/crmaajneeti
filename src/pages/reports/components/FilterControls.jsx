@@ -12,6 +12,7 @@ const FilterControls = ({
   onClearFilters,
   dealCount,
   onBulkAction,
+  bulkActions = [],
   selectedCount,
   toggleAnalytics,
 }) => {
@@ -118,7 +119,7 @@ const FilterControls = ({
     { value: "Converted", label: "Converted" },
     { value: "Dead", label: "Dead" },
     { value: "Duplicate", label: "Duplicate" },
-    { value: "Follow Up", label: "Follow Up" },
+    { value: "Follow up", label: "Follow Up" },
     { value: "Future Prospect", label: "Future Prospect" },
     // { value: "In Process", label: "In Process" },
     { value: "Interested", label: "Interested" },
@@ -159,7 +160,7 @@ const FilterControls = ({
         </div>
 
         <div className="flex items-center space-x-2">
-          {selectedCount > 0 && (
+          {selectedCount > 0 && bulkActions.length > 0 && (
             <div className="flex items-center space-x-2">
               <span className="text-sm text-muted-foreground">
                 {selectedCount} selected
@@ -287,7 +288,7 @@ const FilterControls = ({
                   type="date"
                   value={filters?.closeDateTo || ""}
                   onChange={(e) =>
-                    handleFilterChange("closeDateTo ", e.target.value)
+                    handleFilterChange("closeDateTo", e.target.value)
                   }
                 />
               )}

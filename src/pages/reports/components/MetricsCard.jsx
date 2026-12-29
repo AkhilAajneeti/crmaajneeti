@@ -10,14 +10,15 @@ import KPICard from 'pages/dashboard/components/KPICard';
  * the app sits on the same surface, with the same colour-matched hover glow.
  *
  * The metric shape (title / value / icon / hex iconColor / description) is
- * unchanged, so call sites stay as they are. These cards explain their number
- * with `description` rather than comparing it, so no delta chip is shown.
+ * unchanged. A card either explains its number (`description`) or compares it
+ * (`change` + `comparisonLabel`).
  */
 const MetricsCard = ({
   title,
   value,
   change,
   changeType,
+  comparisonLabel,
   icon,
   iconColor,
   description,
@@ -28,6 +29,7 @@ const MetricsCard = ({
     value={value}
     change={change}
     changeType={changeType}
+    comparisonLabel={comparisonLabel}
     icon={icon}
     iconColor={iconColor}
     description={description}

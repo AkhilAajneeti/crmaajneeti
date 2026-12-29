@@ -4,7 +4,7 @@ import { toEspoUtc } from "utils/espoDate";
 
 // Closed statuses, dropped by the server too; the popup re-checks with
 // isClosedLeadStatus, the rule the dashboard's follow-up panel uses.
-const CLOSED_FOR_QUEUE = ["Converted", "Dead", "Duplicate", "Invalid", "Not interested", "Z Old Leads"];
+export const CLOSED_FOR_QUEUE = ["Converted", "Dead", "Duplicate", "Invalid", "Not interested", "Z Old Leads"];
 
 const FIELDS = "id,name,status,phoneNumber,cNextContact,cProject,createdAt,assignedUserName";
 
