@@ -1,5 +1,6 @@
 import FullCalendar from "@fullcalendar/react";
-import { getHolidayEvents, getHoliday } from "../utils/holidays";
+import { getHolidayEvents, getHoliday, holidayIcon } from "../utils/holidays";
+import HolidayList from "./HolidayList";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import { useMemo, useState, useRef, useEffect } from "react";
 
@@ -269,6 +270,7 @@ const AttendanceCalendar = ({
 }) => {
   const [popover, setPopover] = useState(null);
   const calRef = useRef(null);
+  const cardRef = useRef(null);
 
   // Company holidays ride along as background events: they tint the day
   // without taking an event row, so attendance still shows normally.
@@ -465,9 +467,58 @@ const AttendanceCalendar = ({
           pointer-events: none;
         }
 
+        /* The festival's picture, opposite the date number. */
+        .fc .fc-daygrid-day.is-holiday::before {
+          content: "";
+          position: absolute;
+          top: 5px;
+          left: 6px;
+          width: 38px;
+          height: 38px;
+          background: var(--holiday-icon) center / contain no-repeat;
+          pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+          .fc .fc-toolbar {
+            padding: 14px 12px 12px;
+            gap: 6px;
+          }
+          .fc .fc-toolbar-title {
+            font-size: 15px !important;
+            text-align: center;
+          }
+          .fc .fc-toolbar .fc-button {
+            padding: 6px 9px !important;
+          }
+          .fc .fc-daygrid-day.is-holiday::before {
+            top: 32px;
+            left: calc(50% - 13px);
+            width: 26px;
+            height: 26px;
+          }
+          .fc .fc-daygrid-day.is-holiday::after {
+            left: 2px;
+            right: 2px;
+            bottom: 3px;
+            font-size: 8.5px;
+            text-align: center;
+          }
+        }
+
+        [data-mode="dark"] .fc .fc-daygrid-day.is-holiday .fc-daygrid-day-number,
+        [data-mode="dark"] .fc .fc-daygrid-day.is-holiday::after {
+          color: #fdba74 !important;
+        }
+
         /* The background event itself adds nothing once the cell is tinted. */
         .fc .holiday-bg {
           background: transparent !important;
+        }
+
+        /* The cell already prints the name; this was a faint second copy. */
+        .fc .holiday-bg > * {
+          display: none !important;
         }
 
         .fc .fc-daygrid-day:hover {
@@ -645,7 +696,7 @@ const AttendanceCalendar = ({
 
 
       {/* Calendar Card */}
-      <div className="calendar-card">
+      <div ref={cardRef} className="calendar-card scroll-mt-20">
         <div className="calendar-wrapper">
           <FullCalendar
             ref={calRef}
@@ -677,6 +728,7 @@ const AttendanceCalendar = ({
               // The name is painted by CSS rather than inserted as an event,
               // so it cannot be pushed under a "+2 more" link.
               arg.el.setAttribute("data-holiday", holiday.name);
+              arg.el.style.setProperty("--holiday-icon", `url("${holidayIcon(holiday)}")`);
             }}
             moreLinkClick="popover"
             eventClick={handleEventClick}
@@ -720,6 +772,15 @@ const AttendanceCalendar = ({
           />
         </div>
       </div>
+
+      <HolidayList
+        onOpenDate={(date) => {
+          setPopover(null);
+          calRef.current?.getApi().gotoDate(date);
+          const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          cardRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+        }}
+      />
 
       {/* Popover */}
       {popover && (
