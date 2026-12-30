@@ -11,7 +11,7 @@ import Button from "components/ui/Button";
 import Icon from "../../components/AppIcon";
 import DealsTable from "./components/DealsTable";
 import AttendanceCalendar from "./components/AttendanceCalendar";
-import { useCalender } from "hooks/useCalender";
+import { useCalender, useCalenderSummary } from "hooks/useCalender";
 import AttendanceDrawer from "./components/AttendanceDrawer";
 import {
   canCreate,
@@ -23,7 +23,7 @@ import {
 import { deleteAttendance } from "services/calender.service";
 import { FestiveRule } from "../../components/FestiveOrnament";
 import CardRowSnow from "components/CardSnow";
-import { sumLeaveDays } from "./utils/leaveDays";
+import { summariseLeaves } from "./utils/leaveDays";
 
 // Persist list view-state (filters/page/limit/sort) per browser-tab session so it
 // survives the remount that happens when the detail/drawer route opens & closes.
@@ -88,7 +88,7 @@ const Attendance = () => {
     canEditRecord("CAttendanceRequest", selectedDeal) &&
     canEditField("CAttendanceRequest", "employeeCode");
 
-  const { data, isLoading, refetch } = useCalender({
+  const { data, isLoading, isPlaceholderData, refetch: refetchList } = useCalender({
     limit,
     page,
     filters
@@ -96,6 +96,23 @@ const Attendance = () => {
 
   const mockcalender = data?.list || [];
   const total = data?.total || 0;
+
+  // The cards describe everything the filters match, not just the rows on this
+  // page. When it all fits on one page those rows are enough.
+  const needsSummary = !isPlaceholderData && total > mockcalender.length;
+  const summary = useCalenderSummary(filters, needsSummary);
+  // Kept while turning pages: the filters, and so the numbers, are the same.
+  const allRows =
+    needsSummary || isPlaceholderData ? summary.data : undefined;
+  // Also true if that request failed: no number is better than a part-count.
+  const summaryPending = !allRows && (isPlaceholderData || needsSummary);
+  const cardRows = allRows || mockcalender;
+
+  const refetch = () =>
+    Promise.all([
+      refetchList(),
+      (needsSummary || summary.data) && summary.refetch(),
+    ]);
 
   // Persist the list view-state so it survives the drawer-route remount.
   useEffect(() => {
@@ -208,49 +225,43 @@ const Attendance = () => {
   };
 
   const metricsData = useMemo(() => {
-    const countByType = (data, type) =>
-      mockcalender?.filter((deal) => deal?.requestType === type)?.length || 0;
-
-    const currentData = mockcalender;
-
-    // One request can cover several days, so full-day leave is counted in days.
-    const fullDay = mockcalender.filter((d) => d?.requestType === "Leave");
-    const fullDays = sumLeaveDays(fullDay);
-    const otherLeaves = mockcalender.filter(
-      (d) => d?.requestType !== "SLC" && d?.requestType !== "Leave"
-    ).length;
+    const sum = summariseLeaves(cardRows);
+    // A dash while counting, so a part-count is never mistaken for the total.
+    const show = (n) => (summaryPending ? "–" : n);
 
     return [
       {
         title: "Total Leaves",
-        value: Math.round((fullDays + otherLeaves) * 100) / 100,
+        value: show(sum.total),
         icon: "CalendarDays",
         iconColor: "bg-indigo-400",
         description: "All leave requests",
       },
       {
         title: "Short Leave",
-        value: countByType(currentData, "Short Leave"),
+        value: show(sum.short),
         icon: "Clock",
         iconColor: "bg-purple-400",
         description: "Short duration leaves",
       },
       {
         title: "Half Day",
-        value: countByType(currentData, "Half Day"),
+        value: show(sum.half),
         icon: "Contrast",
         iconColor: "bg-amber-400",
         description: "Half day leaves",
       },
       {
         title: "Full Day",
-        value: fullDays,
+        value: show(sum.full),
         icon: "Calendar",
         iconColor: "bg-blue-400",
-        description: `Days, from ${fullDay.length} ${fullDay.length === 1 ? "request" : "requests"}`,
+        description: summaryPending
+          ? "Full day leaves"
+          : `Days, from ${sum.fullRequests} ${sum.fullRequests === 1 ? "request" : "requests"}`,
       },
     ];
-  }, [mockcalender, total]);
+  }, [cardRows, summaryPending]);
   // ✅ CREATE
   const handleCreate = () => {
     if (!canCreateAttendance) return;

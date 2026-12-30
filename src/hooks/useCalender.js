@@ -1,11 +1,19 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { fetchAttendanceById, fetchAttendStreamById, fetchcalenderDetails } from "services/calender.service"
+import { fetchAllForSummary, fetchAttendanceById, fetchAttendStreamById, fetchcalenderDetails } from "services/calender.service"
 
 export const useCalender = ({ limit, page, filters }) => {
     return useQuery({
         queryKey: ["calender", page, limit, filters],
         queryFn: () => fetchcalenderDetails({ limit, page, filters }),
         placeholderData: keepPreviousData,
+    })
+}
+// Only needed when the list runs past one page.
+export const useCalenderSummary = (filters, enabled) => {
+    return useQuery({
+        queryKey: ["calender-summary", filters],
+        queryFn: () => fetchAllForSummary(filters),
+        enabled,
     })
 }
 export const useCalenderById = (id) => {

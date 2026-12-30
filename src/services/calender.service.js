@@ -1,6 +1,6 @@
 import { handleAuthError } from "utils/authError";
 import { API_BASE_URL } from "utils/apiConfig";
-export const fetchcalenderDetails = async ({ limit, page, filters }) => {
+export const fetchcalenderDetails = async ({ limit, page, filters, select }) => {
     const token = localStorage.getItem("auth_token");
     const offset = (page - 1) * limit;
 
@@ -244,7 +244,8 @@ export const fetchcalenderDetails = async ({ limit, page, filters }) => {
 
     const baseUrl = `${API_BASE_URL}/CAttendanceRequest?maxSize=${limit}&offset=${offset}&orderBy=createdAt&order=desc`;
 
-    const url = query ? `${baseUrl}&${query}` : baseUrl;
+    const listUrl = select ? `${baseUrl}&select=${select}` : baseUrl;
+    const url = query ? `${listUrl}&${query}` : listUrl;
     // console.log("AUTH TOKEN:", token); // 🔍 debug
 
     const res = await fetch(url, {
@@ -263,6 +264,30 @@ export const fetchcalenderDetails = async ({ limit, page, filters }) => {
     }
 
     return await res.json();
+};
+
+// Every request matching the filters, with only what the cards need.
+const SUMMARY_PAGE = 200;
+export const fetchAllForSummary = async (filters) => {
+    const load = (page) =>
+        fetchcalenderDetails({
+            limit: SUMMARY_PAGE,
+            page,
+            filters,
+            select: "id,requestType,startDate,endDate,leaveConsumed",
+        });
+
+    const first = await load(1);
+    const pages = Math.ceil((first?.total || 0) / SUMMARY_PAGE);
+    const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, i) => load(i + 2)),
+    );
+
+    const byId = new Map();
+    [first, ...rest].forEach((r) =>
+        (r?.list || []).forEach((item) => byId.set(item.id, item)),
+    );
+    return [...byId.values()];
 };
 
 export const fetchAttendanceById = async (id) => {
