@@ -235,7 +235,7 @@ const Attendance = () => {
         value: show(sum.total),
         icon: "CalendarDays",
         iconColor: "bg-indigo-400",
-        description: "All leave requests",
+        description: "Leave requests, credits not included",
       },
       {
         title: "Short Leave",
