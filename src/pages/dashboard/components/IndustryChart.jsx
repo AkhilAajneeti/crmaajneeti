@@ -11,7 +11,7 @@ import { motion } from "framer-motion";
 import Icon from "../../../components/AppIcon";
 import Select from "../../../components/ui/Select";
 import Input from "../../../components/ui/Input";
-import { fetchLeadsCount } from "services/leads.service";
+import { fetchLeadsCountsBy } from "services/leads.service";
 const COLORS = [
   "#1877F2", // blue
   "#22c55e", // green
@@ -81,25 +81,16 @@ const IndustryChart = () => {
       "WikipediaPoliticians",
     ];
 
-    const results = await Promise.all(
-      IMPORTANT_SECTORS.map((sector) =>
-        fetchLeadsCount([
-          ...baseFilters,
-          {
-            type: "equals",
-            attribute: "cSector",
-            value: sector,
-          },
-        ])
-      )
+    const { counts: results, total } = await fetchLeadsCountsBy(
+      baseFilters,
+      "cSector",
+      IMPORTANT_SECTORS
     );
 
     const data = IMPORTANT_SECTORS.map((sector, i) => ({
       name: sector,
       value: results[i],
     }));
-
-    const total = await fetchLeadsCount(baseFilters);
 
     const knownTotal = results.reduce((sum, val) => sum + val, 0);
 

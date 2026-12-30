@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   LineChart,
   Line,
@@ -8,10 +8,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import Icon from "../../../components/AppIcon";
 import Button from "../../../components/ui/Button";
-import { fetchLeadsCount } from "services/leads.service";
+import { fetchSourceCounts } from "services/leads.service";
 
 // Softer than the festive hues these replace (#8C1226 / #2F7D53 / #C9A227),
 // which read as heavy blocks of colour at 2px on a cream background. These
@@ -29,6 +29,10 @@ const SERIES_COLORS = {
 const MultiLineChart = ({ leads = [] }) => {
   // const [selectedYear, setSelectedYear] = useState(2024);
   const [viewType, setViewType] = useState("monthly");
+  // The monthly view asks for 36 counts and sits below the fold, so it waits
+  // until it is nearly on screen.
+  const cardRef = useRef(null);
+  const isNear = useInView(cardRef, { once: true, margin: "300px 0px" });
   const [monthlyData, setMonthlyData] = useState([]);
   const [loadingMonthly, setLoadingMonthly] = useState(false);
 
@@ -101,20 +105,16 @@ const MultiLineChart = ({ leads = [] }) => {
             };
           }
 
-          const [facebook, ivr, website] = await Promise.all([
-            fetchLeadsCount([
-              { type: "between", attribute: "createdAt", value: [start.toISOString(), end.toISOString()] },
-              { type: "in", attribute: "source", value: ["facebook"] },
-            ]),
-            fetchLeadsCount([
-              { type: "between", attribute: "createdAt", value: [start.toISOString(), end.toISOString()] },
-              { type: "in", attribute: "source", value: ["IVR"] },
-            ]),
-            fetchLeadsCount([
-              { type: "between", attribute: "createdAt", value: [start.toISOString(), end.toISOString()] },
-              { type: "in", attribute: "source", value: ["Web Site"] },
-            ]),
-          ]);
+          const [facebook, ivr, website] = await fetchSourceCounts(
+            [
+              {
+                type: "between",
+                attribute: "createdAt",
+                value: [start.toISOString(), end.toISOString()],
+              },
+            ],
+            ["facebook", "IVR", "Web Site"]
+          );
 
           return {
             label: start.toLocaleString("default", { month: "short" }),
@@ -160,32 +160,16 @@ const MultiLineChart = ({ leads = [] }) => {
           const end = new Date(year, month, endDay);
           end.setHours(23, 59, 59, 999);
 
-          const [facebook, ivr, website] = await Promise.all([
-            fetchLeadsCount([
+          const [facebook, ivr, website] = await fetchSourceCounts(
+            [
               {
                 type: "between",
                 attribute: "createdAt",
                 value: [start.toISOString(), end.toISOString()],
               },
-              { type: "in", attribute: "source", value: ["facebook"] },
-            ]),
-            fetchLeadsCount([
-              {
-                type: "between",
-                attribute: "createdAt",
-                value: [start.toISOString(), end.toISOString()],
-              },
-              { type: "in", attribute: "source", value: ["IVR"] },
-            ]),
-            fetchLeadsCount([
-              {
-                type: "between",
-                attribute: "createdAt",
-                value: [start.toISOString(), end.toISOString()],
-              },
-              { type: "in", attribute: "source", value: ["Web Site"] },
-            ]),
-          ]);
+            ],
+            ["facebook", "IVR", "Web Site"]
+          );
 
           return {
             label: w.label,
@@ -223,32 +207,16 @@ const MultiLineChart = ({ leads = [] }) => {
 
       const batchResults = await Promise.all(
         batch.map(async (d) => {
-          const [facebook, ivr, website] = await Promise.all([
-            fetchLeadsCount([
+          const [facebook, ivr, website] = await fetchSourceCounts(
+            [
               {
                 type: "between",
                 attribute: "createdAt",
                 value: [d.start.toISOString(), d.end.toISOString()],
               },
-              { type: "in", attribute: "source", value: ["facebook"] },
-            ]),
-            fetchLeadsCount([
-              {
-                type: "between",
-                attribute: "createdAt",
-                value: [d.start.toISOString(), d.end.toISOString()],
-              },
-              { type: "in", attribute: "source", value: ["IVR"] },
-            ]),
-            fetchLeadsCount([
-              {
-                type: "between",
-                attribute: "createdAt",
-                value: [d.start.toISOString(), d.end.toISOString()],
-              },
-              { type: "in", attribute: "source", value: ["Web Site"] },
-            ]),
-          ]);
+            ],
+            ["facebook", "IVR", "Web Site"]
+          );
 
           return {
             label: d.date.toLocaleDateString("en-IN", { weekday: "short" }),
@@ -265,14 +233,14 @@ const MultiLineChart = ({ leads = [] }) => {
     return results;
   };
   useEffect(() => {
-    if (viewType !== "monthly") return;
+    if (viewType !== "monthly" || !isNear) return;
 
     setLoadingMonthly(true);
 
     getMonthlyDataFromAPI()
       .then(setMonthlyData)
       .finally(() => setLoadingMonthly(false));
-  }, [viewType]);
+  }, [viewType, isNear]);
   useEffect(() => {
     if (viewType !== "weekly") return;
 
@@ -311,7 +279,7 @@ const MultiLineChart = ({ leads = [] }) => {
     facebookTotal === 0 && ivrTotal === 0 && websiteTotal === 0;
   const Total = facebookTotal + ivrTotal + websiteTotal;
   const isLoading =
-    (viewType === "monthly" && loadingMonthly) ||
+    (viewType === "monthly" && (loadingMonthly || !isNear)) ||
     (viewType === "weekly" && loadingWeekly) ||
     (viewType === "daily" && loadingDaily);
 
@@ -321,6 +289,7 @@ const MultiLineChart = ({ leads = [] }) => {
   const dynamicTitle = `${getCurrentMonthName()} leads generated by Source `;
   return (
     <motion.div
+      ref={cardRef}
       className="bg-card border border-border rounded-xl p-6 shadow-elevation-1"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}

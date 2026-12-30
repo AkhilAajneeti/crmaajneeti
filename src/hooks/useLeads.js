@@ -13,7 +13,7 @@ export const useLeads = () => {
 export const useLeadsCount = (filters) => {
     return useQuery({
         queryKey: ["leads-count", filters], // 🔥 important for caching
-        queryFn: () => fetchLeadsCount(filters),
+        queryFn: () => fetchLeadsCount(filters, { urgent: true }),
         keepPreviousData: true,
         staleTime: 1000 * 60 * 5, // cache 5 min
         gcTime: 1000 * 60 * 30, // keep in memory 30 min (v5 name; was cacheTime)

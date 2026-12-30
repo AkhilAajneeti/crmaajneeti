@@ -11,7 +11,7 @@ import { motion } from "framer-motion";
 import Icon from "../../../components/AppIcon";
 import Select from "../../../components/ui/Select";
 import Input from "../../../components/ui/Input";
-import { fetchLeadsCount } from "services/leads.service";
+import { fetchLeadsCountsBy } from "services/leads.service";
 
 // Fallback palette, used only for statuses that are not in the map below.
 // Every entry is distinct: the festive version repeated #2F7D53 and #B3261E,
@@ -221,27 +221,16 @@ const StatusChart = () => {
     const dateFilter = buildDateFilter(filtersState);
     const baseFilters = dateFilter ? [dateFilter] : [];
 
-    // ✅ Only call important statuses (6 calls instead of 17)
-    const results = await Promise.all(
-      IMPORTANT_STATUSES.map((status) =>
-        fetchLeadsCount([
-          ...baseFilters,
-          {
-            type: "equals",
-            attribute: "status",
-            value: status,
-          },
-        ])
-      )
+    const { counts: results, total } = await fetchLeadsCountsBy(
+      baseFilters,
+      "status",
+      IMPORTANT_STATUSES
     );
 
     const data = IMPORTANT_STATUSES.map((status, i) => ({
       name: status,
       value: results[i],
     }));
-
-    // ✅ Get total count (1 extra call)
-    const total = await fetchLeadsCount(baseFilters);
 
     const knownTotal = results.reduce((sum, val) => sum + val, 0);
 

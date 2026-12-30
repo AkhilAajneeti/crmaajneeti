@@ -11,7 +11,7 @@ const srcDir = path.resolve(
   "src",
 );
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   // Bare specifiers like `utils/theme` and `NotificationContext` come from
   // jsconfig's `baseUrl: "./src"`. `vite-tsconfig-paths` resolves those in
   // dev, but it only maps `paths` entries — a bare baseUrl lookup never
@@ -61,11 +61,14 @@ export default defineConfig({
     // Rollup work out the dependency order itself, rather than a hand-written
     // vendor map. Until that exists, one chunk is the correct trade.
   },
-  plugins: [tsconfigPaths(), react(), tagger()],
+  // The tagger writes six data-component-* attributes (file path, line, encoded
+  // class names) on every element for the visual editor. Dev server only: in a
+  // build it made the page files far larger and showed our source paths.
+  plugins: [tsconfigPaths(), react(), command === "serve" && tagger()],
   server: {
     port: "4028",
     host: "0.0.0.0",
     strictPort: true,
     allowedHosts: ['.amazonaws.com', '.builtwithrocket.new'],
   }
-});
+}));

@@ -23,46 +23,28 @@ const setLocalCache = (key, value) => {
   localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
 };
 
-//industry chart
-export const fetchLeadsCount = async (filters = []) => {
-  // 🔥 Stable cache key (prevents order issues)
-  const cacheKey = JSON.stringify(
+// 🔥 Stable cache key (prevents order issues)
+const countCacheKey = (filters) =>
+  JSON.stringify(
     filters.map((f) => ({
       ...f,
       value: Array.isArray(f.value) ? [...f.value].sort() : f.value,
     })),
   );
 
-  // ✅ 1. MEMORY CACHE
-  const cached = leadsCountCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.value;
-  }
+const DATE_TYPES = [
+  "today",
+  "yesterday",
+  "currentMonth",
+  "lastMonth",
+  "lastSevenDays", // ✅ FIXED
+  "between",
+  "before",
+  "after",
+];
 
-  // ✅ 2. LOCAL STORAGE CACHE
-  const localCache = getLocalCache();
-  const localItem = localCache[cacheKey];
-
-  if (localItem && Date.now() - localItem.timestamp < CACHE_TTL) {
-    leadsCountCache.set(cacheKey, localItem);
-    return localItem.value;
-  }
-
-  // 🔥 3. API CALL
-  const token = localStorage.getItem("auth_token");
-
-  const DATE_TYPES = [
-    "today",
-    "yesterday",
-    "currentMonth",
-    "lastMonth",
-    "lastSevenDays", // ✅ FIXED
-    "between",
-    "before",
-    "after",
-  ];
-
-  const query = filters
+const countQuery = (filters) =>
+  filters
     .map((f, i) => {
       let q = `whereGroup[${i}][type]=${f.type}&whereGroup[${i}][attribute]=${f.attribute}`;
 
@@ -84,26 +66,58 @@ export const fetchLeadsCount = async (filters = []) => {
     })
     .join("&");
 
-  const url = `${API_BASE_URL}/Lead?${query}&maxSize=1`;
+// The same URL asked for twice at once is one request. `urgent` goes out now;
+// everything else waits a tick, so the KPI cards are ahead of the charts,
+// whose effects React happens to run first.
+const inFlight = new Map();
+const getJsonOnce = (url, urgent) => {
+  if (inFlight.has(url)) return inFlight.get(url);
+  const run = async () => {
+    if (!urgent) await new Promise((r) => setTimeout(r, 0));
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        token: localStorage.getItem("auth_token"),
+      },
+    });
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("❌ API Error:", res.status, errorText);
+      handleAuthError(res);
+      throw new Error("Failed to fetch leads count");
+    }
+    return res.json();
+  };
+  const p = run().finally(() => inFlight.delete(url));
+  inFlight.set(url, p);
+  return p;
+};
 
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      token,
-    },
-  });
+//industry chart
+export const fetchLeadsCount = async (filters = [], { urgent = false } = {}) => {
+  const cacheKey = countCacheKey(filters);
 
-  if (!res.ok) {
-    const errorText = await res.text();
-    console.error("❌ API Error:", res.status, errorText);
-
-    handleAuthError(res);
-
-    throw new Error("Failed to fetch leads count");
+  // ✅ 1. MEMORY CACHE
+  const cached = leadsCountCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.value;
   }
 
-  const data = await res.json();
+  // ✅ 2. LOCAL STORAGE CACHE
+  const localCache = getLocalCache();
+  const localItem = localCache[cacheKey];
+
+  if (localItem && Date.now() - localItem.timestamp < CACHE_TTL) {
+    leadsCountCache.set(cacheKey, localItem);
+    return localItem.value;
+  }
+
+  // 🔥 3. API CALL
+  const data = await getJsonOnce(
+    `${API_BASE_URL}/Lead?${countQuery(filters)}&maxSize=1`,
+    urgent,
+  );
   const total = data.total || 0;
 
   // ✅ SAVE CACHE
@@ -116,6 +130,92 @@ export const fetchLeadsCount = async (filters = []) => {
   setLocalCache(cacheKey, total);
 
   return total;
+};
+
+// Leads per value of one field ("how many per sector"), plus the total.
+//
+// One count request per value meant 35 requests for the sector chart alone.
+// Instead the matching leads are listed with just the fields needed and counted
+// here. If the list is too long for that to be cheaper, or does not add up to
+// the server's own total, it falls back to one count per value.
+const GROUP_PAGE = 200;
+const GROUP_SELECT = "id,cSector,status,source";
+const groupCache = new Map();
+// The database compares text this way too.
+const sameText = (v) => String(v ?? "").trimEnd().toLowerCase();
+
+const listForGrouping = async (filters, maxPages) => {
+  const key = countCacheKey(filters);
+  const cached = groupCache.get(key);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) return cached.rows;
+
+  const page = (n) =>
+    getJsonOnce(
+      `${API_BASE_URL}/Lead?select=${GROUP_SELECT}&maxSize=${GROUP_PAGE}&offset=${n * GROUP_PAGE}&orderBy=createdAt&order=desc&${countQuery(filters)}`,
+    );
+
+  const first = await page(0);
+  const total = Number(first?.total);
+  if (!(total >= 0)) return null;
+  const pages = Math.ceil(total / GROUP_PAGE);
+  if (pages > maxPages) return null;
+
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 1)),
+  );
+  const byId = new Map();
+  [first, ...rest].forEach((r) =>
+    (r?.list || []).forEach((lead) => byId.set(lead.id, lead)),
+  );
+  if (byId.size !== total) return null;
+
+  const rows = [...byId.values()];
+  groupCache.set(key, { rows, timestamp: Date.now() });
+  return rows;
+};
+
+export const fetchLeadsCountsBy = async (filters, attribute, values) => {
+  // Up to five pages, and never more requests than counting would take.
+  const maxPages = Math.min(5, values.length - 1);
+  const rows = await listForGrouping(filters, maxPages).catch(() => null);
+
+  if (rows) {
+    const tally = {};
+    rows.forEach((lead) => {
+      const k = sameText(lead[attribute]);
+      tally[k] = (tally[k] || 0) + 1;
+    });
+    return {
+      counts: values.map((v) => tally[sameText(v)] || 0),
+      total: rows.length,
+    };
+  }
+
+  const counts = await Promise.all(
+    values.map((value) =>
+      fetchLeadsCount([...filters, { type: "equals", attribute, value }]),
+    ),
+  );
+  return { counts, total: await fetchLeadsCount(filters) };
+};
+
+// Leads per source between two dates, for the source chart. The total comes
+// first: the chart above it asks for the same ones, so it is normally free,
+// and it tells whether listing the leads is worth it.
+export const fetchSourceCounts = async (filters, sources) => {
+  const total = await fetchLeadsCount(filters);
+  if (total === 0) return sources.map(() => 0);
+  if (total <= GROUP_PAGE * (sources.length - 1)) {
+    return (await fetchLeadsCountsBy(filters, "source", sources)).counts;
+  }
+  return Promise.all(
+    sources.map((source) =>
+      fetchLeadsCount([
+        ...filters,
+        { type: "in", attribute: "source", value: [source] },
+      ]),
+    ),
+  );
 };
 
 //fech only monthly leads

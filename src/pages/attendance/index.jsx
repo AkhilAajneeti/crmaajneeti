@@ -23,6 +23,7 @@ import {
 import { deleteAttendance } from "services/calender.service";
 import { FestiveRule } from "../../components/FestiveOrnament";
 import CardRowSnow from "components/CardSnow";
+import { sumLeaveDays } from "./utils/leaveDays";
 
 // Persist list view-state (filters/page/limit/sort) per browser-tab session so it
 // survives the remount that happens when the detail/drawer route opens & closes.
@@ -212,13 +213,17 @@ const Attendance = () => {
 
     const currentData = mockcalender;
 
+    // One request can cover several days, so full-day leave is counted in days.
+    const fullDay = mockcalender.filter((d) => d?.requestType === "Leave");
+    const fullDays = sumLeaveDays(fullDay);
+    const otherLeaves = mockcalender.filter(
+      (d) => d?.requestType !== "SLC" && d?.requestType !== "Leave"
+    ).length;
+
     return [
       {
         title: "Total Leaves",
-        value:
-          mockcalender?.filter(
-            (deal) => deal?.requestType !== "SLC"
-          )?.length || 0,
+        value: Math.round((fullDays + otherLeaves) * 100) / 100,
         icon: "CalendarDays",
         iconColor: "bg-indigo-400",
         description: "All leave requests",
@@ -239,10 +244,10 @@ const Attendance = () => {
       },
       {
         title: "Full Day",
-        value: countByType(currentData, "Leave"),
+        value: fullDays,
         icon: "Calendar",
         iconColor: "bg-blue-400",
-        description: "Full day leaves",
+        description: `Days, from ${fullDay.length} ${fullDay.length === 1 ? "request" : "requests"}`,
       },
     ];
   }, [mockcalender, total]);
