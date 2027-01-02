@@ -362,7 +362,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             <p
               className={`text-[10.5px] leading-tight text-muted-foreground ${hideWhenCollapsed}`}
             >
-              © 2026 Aajneeti Connect Ltd.
+              © {new Date().getFullYear()} Aajneeti Connect Ltd.
             </p>
             {isCollapsed && (
               <p className="hidden text-center text-[10.5px] text-muted-foreground lg:block">
